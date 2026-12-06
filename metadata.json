@@ -1,0 +1,6 @@
+{
+  "name": "Veyra Browser",
+  "description": "Next-generation lightweight web browser built for speed, zero trackers, and effortless multitasking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
