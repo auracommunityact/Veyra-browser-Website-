@@ -1,0 +1,129 @@
+import React, { useState, useEffect } from 'react';
+import { Menu, X, Download } from 'lucide-react';
+import { FOOTER_NAV_ITEMS, NAV_ITEMS, type PageRoute } from '../config/veyraConfig';
+import { VeyraLogo } from './VeyraLogo';
+
+interface NavbarProps {
+  currentPage: PageRoute;
+  onNavigate: (page: PageRoute) => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  const handleLinkClick = (page: PageRoute) => {
+    setMobileMenuOpen(false);
+    onNavigate(page);
+  };
+
+  return (
+    <header className="sticky top-0 z-40 bg-[#080910]/85 backdrop-blur-xl border-b border-white/[0.07]">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+        {/* Zone 1: Brand Wordmark */}
+        <button
+          type="button"
+          onClick={() => handleLinkClick('home')}
+          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded-lg"
+          aria-label="VEYRA Browser Home"
+        >
+          <VeyraLogo variant="transparent" className="w-8 h-8 shrink-0" />
+          <span className="font-display text-lg font-bold tracking-tight text-white">
+            VEYRA
+          </span>
+        </button>
+
+        {/* Zone 2: Primary Navigation Links */}
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7">
+          {NAV_ITEMS.map((item) => {
+            const isActive = currentPage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleLinkClick(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-[#A5A9BC] hover:text-white'
+                }`}
+              >
+                {item.label}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-1 h-[2px] rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#00B4FF] to-[#38E8FF]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Single Primary Action + Mobile Trigger */}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleLinkClick('download')}
+            className={`hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] ${
+              currentPage === 'download'
+                ? 'bg-[#38E8FF]/15 text-[#38E8FF] border border-[#38E8FF]/45'
+                : 'text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_24px_rgba(0,180,255,0.22)]'
+            }`}
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span>Download VEYRA</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="md:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[#A5A9BC] hover:text-white bg-[#10121D] border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Responsive Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          id="mobile-nav-drawer"
+          className="md:hidden bg-[#0C0E17]/98 backdrop-blur-xl border-b border-white/10 px-5 py-4"
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {FOOTER_NAV_ITEMS.map((item) => {
+              const isActive = currentPage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleLinkClick(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#10121D] text-[#38E8FF] border border-[#38E8FF]/30'
+                      : 'text-[#A5A9BC] hover:text-white hover:bg-[#10121D]/70'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+};
