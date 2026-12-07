@@ -91,15 +91,15 @@ export const BRAND_CONFIG = {
  * The UI automatically adapts from clearly marked configuration placeholders to live APK download links.
  */
 export const RELEASE_CONFIG: ReleaseConfig = {
-  currentVersion: null,
+  currentVersion: 'V1.0',
   apkDownloadUrl: null,
-  fileSize: null,
-  releaseDate: null,
-  minAndroidVersion: null,
+  fileSize: '500 MB to 1 GB',
+  releaseDate: 'Coming Soon',
+  minAndroidVersion: 'No requirement',
   sha256Checksum: null,
   whatsNewSummary: [
-    'Release notes will populate automatically once the initial Android release metadata is configured.',
-    'Core focus areas include modern tab navigation, smart download tracking, passkey support, and privacy-focused browsing.',
+    'Upcoming V1.0 Android release featuring modern tab navigation, smart download tracking, passkey support, and privacy-focused browsing.',
+    'The official APK download link will go live here as soon as the V1.0 release is published.',
   ],
 };
 
@@ -109,19 +109,20 @@ export const RELEASE_CONFIG: ReleaseConfig = {
  */
 export const RELEASE_HISTORY: ReleaseHistoryEntry[] = [
   {
-    id: 'pending-initial-release',
-    version: '[CONFIGURE_VERSION]',
-    releaseDate: '[CONFIGURE_RELEASE_DATE]',
+    id: 'veyra-v1-0',
+    version: 'V1.0',
+    releaseDate: 'Coming Soon',
     isPlaceholder: true,
     newFeatures: [
-      'Initial official Android release entries will appear here once published.',
-      'Planned highlights include Modern Browsing Experience, Website Favicon Support, Smart Download Manager, and Passkey Support.',
+      'Modern Browsing Experience with Website Favicon Support and Recently Visited Websites.',
+      'Smart Download Manager with real-time progress, Android notifications, and APK/file installation handoff.',
+      'Passkey Support and privacy-focused browsing controls.',
     ],
     improvements: [
-      'Performance tuning and Android UI layout refinements will be documented per release.',
+      'Streamlined Android UI layout and responsive navigation across mobile screen sizes.',
     ],
     bugFixes: [
-      'Resolved issues reported by testers and community members will be listed here with each build.',
+      'Pre-release stability checks and community feedback tracking prior to V1.0 launch.',
     ],
   },
 ];

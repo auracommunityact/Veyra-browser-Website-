@@ -156,12 +156,12 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
                 <h3 className="font-display text-lg font-semibold text-white">
                   {isReleaseConfigured
                     ? 'Ready for Official Download'
-                    : 'Release Configuration Pending'}
+                    : 'V1.0 APK Coming Soon'}
                 </h3>
                 <p className="text-xs text-[#A5A9BC] leading-relaxed">
                   {isReleaseConfigured
                     ? 'Download the verified VEYRA Browser Android APK directly from the official release channel.'
-                    : 'No APK download URL has been configured yet. Placeholders remain active until Aura Community ACT publishes the official build metadata.'}
+                    : 'The VEYRA Browser V1.0 Android package is preparing for release. The official APK download link will appear here once published by Aura Community ACT.'}
                 </p>
               </div>
 
@@ -182,7 +182,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
                     className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-[#A5A9BC] bg-[#141727] border border-white/15 hover:border-[#38E8FF]/40 hover:text-white transition-colors"
                   >
                     <Download className="w-4 h-4 shrink-0" />
-                    <span>APK Download (Not Yet Configured)</span>
+                    <span>APK Download — Coming Soon</span>
                   </button>
 
                   {showPendingNotice && (
@@ -193,9 +193,9 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
                       <AlertTriangle className="w-4 h-4 text-[#C4B5FD] shrink-0 mt-0.5" />
                       <p className="leading-relaxed">
                         Official APK download link is not yet published. Maintainers can set{' '}
-                        <span className="font-mono text-[#38E8FF]">RELEASE_CONFIG</span> inside{' '}
+                        <span className="font-mono text-[#38E8FF]">apkDownloadUrl</span> inside{' '}
                         <span className="font-mono text-white">src/config/veyraConfig.ts</span> when
-                        the signed release is ready.
+                        the signed V1.0 release is ready.
                       </p>
                     </div>
                   )}
@@ -218,7 +218,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
                   )}
                 </div>
                 <p className="font-mono text-[11px] text-[#A5A9BC] break-all">
-                  {RELEASE_CONFIG.sha256Checksum ?? '[CONFIGURE_SHA256_CHECKSUM]'}
+                  {RELEASE_CONFIG.sha256Checksum ?? 'Available upon V1.0 release'}
                 </p>
               </div>
 
