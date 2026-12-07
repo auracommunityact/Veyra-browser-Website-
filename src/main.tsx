@@ -1,5 +1,25 @@
-import {createRoot} from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+const rootElement = document.getElementById('root');
+
+if (!rootElement) {
+  console.error('[VEYRA Browser Website] Mount failed: #root element was not found in index.html.');
+  const fallback = document.createElement('div');
+  fallback.style.cssText =
+    'min-height:100vh;background:#080910;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;text-align:center;';
+  fallback.textContent =
+    'VEYRA Browser could not initialize because the #root mount container is missing.';
+  document.body.appendChild(fallback);
+} else {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>
+  );
+}

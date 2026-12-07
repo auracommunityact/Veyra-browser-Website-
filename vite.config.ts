@@ -6,12 +6,17 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/',
+    build: {
+      outDir: 'dist',
+      emptyOutDir: true,
+    },
     plugins: [
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // in production builds, and preserves CNAME + .nojekyll for GitHub Pages.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -24,6 +29,15 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          const rootCname = path.resolve(__dirname, 'CNAME');
+          const distCname = path.resolve(distDir, 'CNAME');
+          if (fs.existsSync(distDir) && fs.existsSync(rootCname)) {
+            fs.copyFileSync(rootCname, distCname);
+          }
+          const distNoJekyll = path.resolve(distDir, '.nojekyll');
+          if (fs.existsSync(distDir)) {
+            fs.writeFileSync(distNoJekyll, '');
           }
         },
       },
