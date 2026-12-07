@@ -11,7 +11,12 @@ import {
   CheckCircle2,
   Send,
 } from 'lucide-react';
-import { BRAND_CONFIG, SUPPORT_CONFIG } from '../config/veyraConfig';
+import { BRAND_CONFIG, SUPPORT_CONFIG, type PageRoute } from '../config/veyraConfig';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+
+interface SupportPageProps {
+  onNavigate: (page: PageRoute) => void;
+}
 
 type FormTab = 'bug' | 'feature' | 'feedback';
 
@@ -41,7 +46,7 @@ const INITIAL_VALUES: FormValues = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const SupportPage: React.FC = () => {
+export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
   const [activeTab, setActiveTab] = useState<FormTab>('bug');
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -201,6 +206,7 @@ export const SupportPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16 space-y-12">
       {/* Header */}
       <div className="max-w-3xl space-y-3 pb-8 border-b border-white/[0.08]">
+        <Breadcrumbs currentLabel="Contact & Support" onNavigate={onNavigate} />
         <p className="text-xs font-mono text-[#38E8FF]">Contact &amp; Support</p>
         <h1
           className="font-display font-bold tracking-tight text-white"

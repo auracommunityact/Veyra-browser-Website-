@@ -15,6 +15,7 @@ import {
 import { VeyraLogo } from '../components/VeyraLogo';
 import { AndroidBrowserMockup } from '../components/AndroidBrowserMockup';
 import { FeatureCard } from '../components/FeatureCard';
+import { RouteLink } from '../components/RouteLink';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -79,23 +80,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
             {/* Hero Primary & Secondary Actions */}
             <div className="pt-2 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onNavigate('download')}
+              <RouteLink
+                to="download"
+                onNavigate={onNavigate}
                 className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.28)] transition-all active:scale-[0.99] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 <span>Download VEYRA</span>
-              </button>
+              </RouteLink>
 
-              <button
-                type="button"
-                onClick={() => onNavigate('features')}
+              <RouteLink
+                to="features"
+                onNavigate={onNavigate}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#10121D]/90 border border-white/15 hover:border-[#38E8FF]/50 hover:bg-[#141728] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
               >
                 <span>Explore Features</span>
                 <ArrowRight className="w-4 h-4 text-[#38E8FF] shrink-0" />
-              </button>
+              </RouteLink>
             </div>
 
             {/* Grounded Architecture Notes (No fake stats or invented ratings) */}
@@ -154,14 +155,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 communication about what is shipped versus what is on our roadmap.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('features')}
+            <RouteLink
+              to="features"
+              onNavigate={onNavigate}
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#38E8FF] hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
               <span>View all 11 features</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </RouteLink>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -195,14 +196,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </div>
 
             <div className="lg:col-span-4 flex lg:justify-end">
-              <button
-                type="button"
-                onClick={() => onNavigate('privacy')}
+              <RouteLink
+                to="privacy"
+                onNavigate={onNavigate}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 transition-colors whitespace-nowrap"
               >
                 <span>Read Privacy &amp; Security</span>
                 <ArrowRight className="w-4 h-4 text-[#38E8FF]" />
-              </button>
+              </RouteLink>
             </div>
           </div>
         </div>
@@ -221,21 +222,21 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('download')}
+            <RouteLink
+              to="download"
+              onNavigate={onNavigate}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 transition-all whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
               <span>Visit Download Center</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('about')}
+            </RouteLink>
+            <RouteLink
+              to="about"
+              onNavigate={onNavigate}
               className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl text-sm font-medium text-[#A5A9BC] hover:text-white bg-[#10121D] border border-white/10 transition-colors whitespace-nowrap"
             >
               <span>About &amp; FAQ</span>
-            </button>
+            </RouteLink>
           </div>
         </div>
       </section>

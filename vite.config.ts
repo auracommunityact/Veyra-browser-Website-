@@ -2,7 +2,131 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { fileURLToPath } from 'url';
+import { defineConfig } from 'vite';
+import {
+  NOT_FOUND_SEO,
+  PUBLIC_ROUTES,
+  ROUTE_SEO,
+  buildStructuredDataForRoute,
+  type RouteSeoMetadata,
+} from './src/config/seoConfig.ts';
+import { BRAND_CONFIG, type PageRoute } from './src/config/veyraConfig.ts';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function replaceMetaTag(
+  html: string,
+  attr: 'name' | 'property',
+  key: string,
+  value: string
+): string {
+  const escaped = escapeHtml(value);
+  const regex = new RegExp(
+    `<meta\\s+${attr}="${key}"\\s+content="[\\s\\S]*?"\\s*/?>`,
+    'i'
+  );
+  const replacement = `<meta ${attr}="${key}" content="${escaped}" />`;
+  return regex.test(html) ? html.replace(regex, replacement) : html;
+}
+
+function buildPrerenderedRootMarkup(meta: RouteSeoMetadata): string {
+  const navLinks = PUBLIC_ROUTES.map((r) => {
+    const item = ROUTE_SEO[r];
+    return `<a href="${item.path}">${escapeHtml(item.breadcrumbName)}</a>`;
+  }).join(' · ');
+
+  const highlightsHtml = meta.prerenderHighlights
+    .map((line) => `<li>${escapeHtml(line)}</li>`)
+    .join('');
+
+  return `<div id="root"><header><a href="/">${escapeHtml(BRAND_CONFIG.name)}</a><nav aria-label="Primary navigation">${navLinks}</nav></header><main><h1>${escapeHtml(meta.prerenderHeading)}</h1><p>${escapeHtml(meta.prerenderSummary)}</p><ul>${highlightsHtml}</ul></main><footer><p>${escapeHtml(BRAND_CONFIG.name)} — ${escapeHtml(BRAND_CONFIG.tagline)} Developed by ${escapeHtml(BRAND_CONFIG.developer)}.</p></footer></div>`;
+}
+
+function buildRouteHtml(baseHtml: string, route: PageRoute): string {
+  const meta = ROUTE_SEO[route];
+  let html = baseHtml;
+
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`);
+  html = replaceMetaTag(html, 'name', 'description', meta.description);
+  html = replaceMetaTag(html, 'name', 'robots', meta.robots);
+  html = html.replace(
+    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+    `<link rel="canonical" href="${escapeHtml(meta.canonicalUrl)}" />`
+  );
+
+  html = replaceMetaTag(html, 'property', 'og:type', meta.ogType);
+  html = replaceMetaTag(html, 'property', 'og:title', meta.ogTitle);
+  html = replaceMetaTag(html, 'property', 'og:description', meta.ogDescription);
+  html = replaceMetaTag(html, 'property', 'og:url', meta.canonicalUrl);
+  html = replaceMetaTag(html, 'property', 'og:image', meta.ogImage);
+  html = replaceMetaTag(html, 'property', 'og:image:alt', meta.ogImageAlt);
+
+  html = replaceMetaTag(html, 'name', 'twitter:title', meta.ogTitle);
+  html = replaceMetaTag(html, 'name', 'twitter:description', meta.ogDescription);
+  html = replaceMetaTag(html, 'name', 'twitter:image', meta.ogImage);
+  html = replaceMetaTag(html, 'name', 'twitter:image:alt', meta.ogImageAlt);
+
+  const schemaJson = JSON.stringify(buildStructuredDataForRoute(route));
+  html = html.replace(
+    /<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i,
+    `<script type="application/ld+json" data-veyra-schema="true">${schemaJson}</script>`
+  );
+
+  html = html.replace(/<div\s+id="root"><\/div>/i, buildPrerenderedRootMarkup(meta));
+  return html;
+}
+
+function buildNotFoundHtml(baseHtml: string): string {
+  let html = baseHtml;
+  html = html.replace(
+    /<title>[\s\S]*?<\/title>/i,
+    `<title>${escapeHtml(NOT_FOUND_SEO.title)}</title>`
+  );
+  html = replaceMetaTag(html, 'name', 'description', NOT_FOUND_SEO.description);
+  html = replaceMetaTag(html, 'name', 'robots', NOT_FOUND_SEO.robots);
+  html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/i, '');
+  html = replaceMetaTag(html, 'property', 'og:title', NOT_FOUND_SEO.title);
+  html = replaceMetaTag(html, 'property', 'og:description', NOT_FOUND_SEO.description);
+  html = html.replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>\s*/i, '');
+  html = replaceMetaTag(html, 'name', 'twitter:title', NOT_FOUND_SEO.title);
+  html = replaceMetaTag(html, 'name', 'twitter:description', NOT_FOUND_SEO.description);
+  html = html.replace(/<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/i, '');
+
+  const navLinks = PUBLIC_ROUTES.map((r) => {
+    const item = ROUTE_SEO[r];
+    return `<a href="${item.path}">${escapeHtml(item.breadcrumbName)}</a>`;
+  }).join(' · ');
+
+  html = html.replace(
+    /<div\s+id="root"><\/div>/i,
+    `<div id="root"><main><h1>Page Not Found (404)</h1><p>${escapeHtml(NOT_FOUND_SEO.description)}</p><nav aria-label="Available pages">${navLinks}</nav></main></div>`
+  );
+  return html;
+}
+
+function generateSitemapXml(): string {
+  const entries = PUBLIC_ROUTES.map((route) => {
+    const meta = ROUTE_SEO[route];
+    const sourcePath = path.resolve(rootDir, meta.sourceFile);
+    let lastmodTag = '';
+    if (fs.existsSync(sourcePath)) {
+      const mtimeIso = fs.statSync(sourcePath).mtime.toISOString().slice(0, 10);
+      lastmodTag = `\n    <lastmod>${mtimeIso}</lastmod>`;
+    }
+    return `  <url>\n    <loc>${meta.canonicalUrl}</loc>${lastmodTag}\n  </url>`;
+  }).join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+}
 
 export default defineConfig(() => {
   return {
@@ -14,37 +138,71 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds, and preserves CNAME + .nojekyll for GitHub Pages.
+      // Preserves static assets, CNAME, .nojekyll, and generates per-route SEO HTML + sitemap.xml + 404.html
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'veyra-static-seo-and-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            const entries = fs.readdirSync(srcAssets);
+            if (entries.length > 0) {
+              fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+            }
           }
-          const rootCname = path.resolve(__dirname, 'CNAME');
+
+          // Preserve GitHub Pages custom domain CNAME and disable Jekyll
+          const rootCname = path.resolve(rootDir, 'CNAME');
           const distCname = path.resolve(distDir, 'CNAME');
           if (fs.existsSync(distDir) && fs.existsSync(rootCname)) {
             fs.copyFileSync(rootCname, distCname);
           }
-          const distNoJekyll = path.resolve(distDir, '.nojekyll');
           if (fs.existsSync(distDir)) {
-            fs.writeFileSync(distNoJekyll, '');
+            fs.writeFileSync(path.resolve(distDir, '.nojekyll'), '');
+          }
+
+          // Pre-render static HTML per canonical public route + 404.html
+          const distIndexPath = path.resolve(distDir, 'index.html');
+          if (fs.existsSync(distIndexPath)) {
+            const baseHtml = fs.readFileSync(distIndexPath, 'utf8');
+
+            for (const route of PUBLIC_ROUTES) {
+              const routeHtml = buildRouteHtml(baseHtml, route);
+              if (route === 'home') {
+                fs.writeFileSync(distIndexPath, routeHtml, 'utf8');
+              } else {
+                const subDir = path.resolve(distDir, route);
+                fs.mkdirSync(subDir, { recursive: true });
+                fs.writeFileSync(path.resolve(subDir, 'index.html'), routeHtml, 'utf8');
+              }
+            }
+
+            // Real 404 page served by GitHub Pages with HTTP 404 + noindex
+            fs.writeFileSync(
+              path.resolve(distDir, '404.html'),
+              buildNotFoundHtml(baseHtml),
+              'utf8'
+            );
+          }
+
+          // Auto-generate XML sitemap from PUBLIC_ROUTES and sync into dist/ + public/
+          const sitemapXml = generateSitemapXml();
+          fs.writeFileSync(path.resolve(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
+          const publicDir = path.resolve(rootDir, 'public');
+          if (fs.existsSync(publicDir)) {
+            fs.writeFileSync(path.resolve(publicDir, 'sitemap.xml'), sitemapXml, 'utf8');
           }
         },
       },
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': rootDir,
       },
     },
     server: {

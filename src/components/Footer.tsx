@@ -7,11 +7,12 @@ import {
   type PageRoute,
 } from '../config/veyraConfig';
 import { VeyraLogo } from './VeyraLogo';
+import { RouteLink } from './RouteLink';
 
 export type LegalDocType = 'privacy-policy' | 'terms';
 
 interface FooterProps {
-  currentPage: PageRoute;
+  currentPage: PageRoute | 'not-found';
   onNavigate: (page: PageRoute) => void;
   onOpenLegal: (doc: LegalDocType) => void;
 }
@@ -27,16 +28,16 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Brand Summary */}
           <div className="md:col-span-5 space-y-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
+            <RouteLink
+              to="home"
+              onNavigate={onNavigate}
               className="inline-flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded-lg"
             >
               <VeyraLogo variant="transparent" className="w-8 h-8 shrink-0" />
               <span className="font-display text-lg font-bold tracking-tight text-white">
                 {BRAND_CONFIG.name}
               </span>
-            </button>
+            </RouteLink>
             <p className="text-sm text-[#A5A9BC] max-w-sm leading-relaxed">
               {BRAND_CONFIG.tagline} A modern Android web browser developed by{' '}
               {BRAND_CONFIG.developer}.
@@ -53,10 +54,11 @@ export const Footer: React.FC<FooterProps> = ({
               {FOOTER_NAV_ITEMS.map((item) => {
                 const isActive = currentPage === item.id;
                 return (
-                  <button
+                  <RouteLink
                     key={item.id}
-                    type="button"
-                    onClick={() => onNavigate(item.id)}
+                    to={item.id}
+                    onNavigate={onNavigate}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:underline ${
                       isActive
                         ? 'text-[#38E8FF] font-medium'
@@ -64,7 +66,7 @@ export const Footer: React.FC<FooterProps> = ({
                     }`}
                   >
                     {item.label}
-                  </button>
+                  </RouteLink>
                 );
               })}
             </nav>

@@ -23,6 +23,8 @@ import {
   type PageRoute,
 } from '../config/veyraConfig';
 import { VeyraLogo } from '../components/VeyraLogo';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { RouteLink } from '../components/RouteLink';
 
 interface DownloadPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -54,6 +56,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16 space-y-14">
       {/* Page Heading */}
       <div className="max-w-3xl space-y-3 pb-8 border-b border-white/[0.08]">
+        <Breadcrumbs currentLabel="Download" onNavigate={onNavigate} />
         <p className="text-xs font-mono text-[#38E8FF]">Official Android Distribution</p>
         <h1
           className="font-display font-bold tracking-tight text-white"
@@ -272,13 +275,13 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('support')}
+          <RouteLink
+            to="support"
+            onNavigate={onNavigate}
             className="text-xs font-semibold text-[#38E8FF] hover:text-white transition-colors whitespace-nowrap"
           >
             Report an issue or suggest a feature →
-          </button>
+          </RouteLink>
         </div>
 
         <div className="space-y-5">

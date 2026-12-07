@@ -15,6 +15,8 @@ import {
   type PageRoute,
 } from '../config/veyraConfig';
 import { VeyraLogo } from '../components/VeyraLogo';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { RouteLink } from '../components/RouteLink';
 
 interface AboutPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -48,6 +50,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16 space-y-16">
       {/* Intro & Mission Statement */}
       <section className="max-w-4xl space-y-5 pb-10 border-b border-white/[0.08]">
+        <Breadcrumbs currentLabel="About & FAQ" onNavigate={onNavigate} />
         <div className="flex items-center gap-3">
           <VeyraLogo variant="transparent" className="w-10 h-10 shrink-0" />
           <span className="text-xs font-mono text-[#38E8FF]">
@@ -150,14 +153,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <span>{BRAND_CONFIG.developerDomain}</span>
             <ExternalLink className="w-3.5 h-3.5 text-[#38E8FF]" />
           </a>
-          <button
-            type="button"
-            onClick={() => onNavigate('support')}
+          <RouteLink
+            to="support"
+            onNavigate={onNavigate}
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#7C3AED] to-[#0077E6] hover:brightness-110 transition-all whitespace-nowrap"
           >
             <span>Contact Team</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </RouteLink>
         </div>
       </section>
 

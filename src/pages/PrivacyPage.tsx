@@ -10,6 +10,8 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import type { PageRoute } from '../config/veyraConfig';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { RouteLink } from '../components/RouteLink';
 
 interface PrivacyPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -83,6 +85,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16 space-y-12">
       {/* Header */}
       <div className="max-w-3xl space-y-3 pb-8 border-b border-white/[0.08]">
+        <Breadcrumbs currentLabel="Privacy & Security" onNavigate={onNavigate} />
         <p className="text-xs font-mono text-[#38E8FF]">Privacy &amp; Security</p>
         <h1
           className="font-display font-bold tracking-tight text-white"
@@ -164,21 +167,21 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
           Have a security question or want to report a privacy concern?
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('support')}
+          <RouteLink
+            to="support"
+            onNavigate={onNavigate}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors"
           >
             <span>Contact Support</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#38E8FF]" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('download')}
+          </RouteLink>
+          <RouteLink
+            to="download"
+            onNavigate={onNavigate}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#7C3AED] to-[#0077E6] hover:brightness-110 transition-all"
           >
             <span>Download Center</span>
-          </button>
+          </RouteLink>
         </div>
       </div>
     </div>

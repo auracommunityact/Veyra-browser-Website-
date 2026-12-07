@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Menu, X, Download } from 'lucide-react';
 import { FOOTER_NAV_ITEMS, NAV_ITEMS, type PageRoute } from '../config/veyraConfig';
 import { VeyraLogo } from './VeyraLogo';
+import { RouteLink } from './RouteLink';
 
 interface NavbarProps {
-  currentPage: PageRoute;
+  currentPage: PageRoute | 'not-found';
   onNavigate: (page: PageRoute) => void;
 }
 
@@ -28,9 +29,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
     <header className="sticky top-0 z-40 bg-[#080910]/85 backdrop-blur-xl border-b border-white/[0.07]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => handleLinkClick('home')}
+        <RouteLink
+          to="home"
+          onNavigate={handleLinkClick}
           className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded-lg"
           aria-label="VEYRA Browser Home"
         >
@@ -38,17 +39,17 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
           <span className="font-display text-lg font-bold tracking-tight text-white">
             VEYRA
           </span>
-        </button>
+        </RouteLink>
 
         {/* Zone 2: Primary Navigation Links */}
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7">
           {NAV_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
             return (
-              <button
+              <RouteLink
                 key={item.id}
-                type="button"
-                onClick={() => handleLinkClick(item.id)}
+                to={item.id}
+                onNavigate={handleLinkClick}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded ${
                   isActive
@@ -63,16 +64,16 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
                     className="absolute inset-x-0 -bottom-1 h-[2px] rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#00B4FF] to-[#38E8FF]"
                   />
                 )}
-              </button>
+              </RouteLink>
             );
           })}
         </nav>
 
         {/* Zone 3: Single Primary Action + Mobile Trigger */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleLinkClick('download')}
+          <RouteLink
+            to="download"
+            onNavigate={handleLinkClick}
             className={`hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] ${
               currentPage === 'download'
                 ? 'bg-[#38E8FF]/15 text-[#38E8FF] border border-[#38E8FF]/45'
@@ -81,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Download VEYRA</span>
-          </button>
+          </RouteLink>
 
           <button
             type="button"
@@ -106,19 +107,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
             {FOOTER_NAV_ITEMS.map((item) => {
               const isActive = currentPage === item.id;
               return (
-                <button
+                <RouteLink
                   key={item.id}
-                  type="button"
-                  onClick={() => handleLinkClick(item.id)}
+                  to={item.id}
+                  onNavigate={handleLinkClick}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                  className={`block w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-[#10121D] text-[#38E8FF] border border-[#38E8FF]/30'
                       : 'text-[#A5A9BC] hover:text-white hover:bg-[#10121D]/70'
                   }`}
                 >
                   {item.label}
-                </button>
+                </RouteLink>
               );
             })}
           </nav>

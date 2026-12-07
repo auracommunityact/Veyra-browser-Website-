@@ -3,53 +3,106 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VEYRA Browser – Browse Beyond Limits | Android Web Browser</title>
+    <title>VEYRA Browser – Fast, Smart &amp; Private Web Browsing</title>
     <meta
       name="description"
-      content="Experience a new generation of Android browsing with VEYRA Browser by Aura Community ACT—modern interface, smart downloads, passkeys, and privacy-focused tools."
+      content="Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access."
     />
+    <meta name="robots" content="index, follow" />
     <meta name="author" content="Aura Community ACT" />
     <meta name="theme-color" content="#080910" />
+    <link rel="canonical" href="https://veyra.auracommunityact.me/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- Open Graph Metadata -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="VEYRA Browser" />
-    <meta property="og:title" content="VEYRA Browser – Browse Beyond Limits." />
+    <meta property="og:title" content="VEYRA Browser – Fast, Smart &amp; Private Web Browsing" />
     <meta
       property="og:description"
-      content="Experience a new generation of browsing on Android with a modern interface, smarter download tools, passkey support, and a privacy-focused design."
+      content="Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access."
     />
-    <meta property="og:url" content="https://veyra.auracommunityact.me" />
+    <meta property="og:url" content="https://veyra.auracommunityact.me/" />
+    <meta property="og:image" content="https://veyra.auracommunityact.me/veyra-og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="VEYRA Browser — Browse Beyond Limits. Android Web Browser by Aura Community ACT."
+    />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="VEYRA Browser – Browse Beyond Limits." />
+    <meta name="twitter:title" content="VEYRA Browser – Fast, Smart &amp; Private Web Browsing" />
     <meta
       name="twitter:description"
-      content="Modern Android web browser developed by Aura Community ACT with smart downloads, passkey support, and privacy-focused architecture."
+      content="Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access."
+    />
+    <meta name="twitter:image" content="https://veyra.auracommunityact.me/veyra-og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="VEYRA Browser — Browse Beyond Limits. Android Web Browser by Aura Community ACT."
     />
 
-    <!-- Schema.org Structured Data -->
-    <script type="application/ld+json">
+    <!-- Schema.org Structured Data (Truthful, Verified Metadata Only) -->
+    <script type="application/ld+json" data-veyra-schema="true">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "VEYRA Browser",
-        "applicationCategory": "BrowserApplication",
-        "operatingSystem": "Android",
-        "url": "https://veyra.auracommunityact.me",
-        "description": "Experience a new generation of browsing on Android with a modern interface, smarter tools, and a privacy-focused browsing experience.",
-        "author": {
-          "@type": "Organization",
-          "name": "Aura Community ACT",
-          "url": "https://auracommunityact.me"
-        },
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://veyra.auracommunityact.me/#organization",
+            "name": "Aura Community ACT",
+            "url": "https://auracommunityact.me/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://veyra.auracommunityact.me/veyra-logo-black.svg",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://veyra.auracommunityact.me/#website",
+            "name": "VEYRA Browser",
+            "url": "https://veyra.auracommunityact.me/",
+            "description": "Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access.",
+            "publisher": {
+              "@id": "https://veyra.auracommunityact.me/#organization"
+            }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://veyra.auracommunityact.me/#software",
+            "name": "VEYRA Browser",
+            "applicationCategory": "BrowserApplication",
+            "operatingSystem": "Android",
+            "softwareVersion": "V1.0",
+            "url": "https://veyra.auracommunityact.me/",
+            "description": "Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access.",
+            "image": "https://veyra.auracommunityact.me/veyra-og-image.png",
+            "author": {
+              "@id": "https://veyra.auracommunityact.me/#organization"
+            },
+            "publisher": {
+              "@id": "https://veyra.auracommunityact.me/#organization"
+            }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://veyra.auracommunityact.me/#webpage",
+            "url": "https://veyra.auracommunityact.me/",
+            "name": "VEYRA Browser – Fast, Smart & Private Web Browsing",
+            "description": "Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access.",
+            "isPartOf": {
+              "@id": "https://veyra.auracommunityact.me/#website"
+            },
+            "about": {
+              "@id": "https://veyra.auracommunityact.me/#software"
+            }
+          }
+        ]
       }
     </script>
 

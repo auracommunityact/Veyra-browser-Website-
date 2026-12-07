@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, Info } from 'lucide-react';
 import { VEYRA_FEATURES, type PageRoute } from '../config/veyraConfig';
 import { FeatureCard } from '../components/FeatureCard';
+import { Breadcrumbs } from '../components/Breadcrumbs';
+import { RouteLink } from '../components/RouteLink';
 
 interface FeaturesPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -31,6 +33,7 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
       {/* Page Heading */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-white/[0.08]">
         <div className="space-y-3 max-w-2xl">
+          <Breadcrumbs currentLabel="Features" onNavigate={onNavigate} />
           <p className="text-xs font-mono text-[#38E8FF]">VEYRA Browser · Capabilities</p>
           <h1
             className="font-display font-bold tracking-tight text-white"
@@ -98,14 +101,14 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
             transparency.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('privacy')}
+        <RouteLink
+          to="privacy"
+          onNavigate={onNavigate}
           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap shrink-0"
         >
           <span>Privacy &amp; Security</span>
           <ArrowRight className="w-4 h-4 text-[#38E8FF]" />
-        </button>
+        </RouteLink>
       </div>
     </div>
   );

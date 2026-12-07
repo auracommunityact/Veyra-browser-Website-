@@ -1,59 +1,101 @@
-import { useState, useEffect, useCallback } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { BRAND_CONFIG, type PageRoute } from './config/veyraConfig';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import type { PageRoute } from './config/veyraConfig';
+import {
+  getRoutePath,
+  resolveLegacyHashRoute,
+  resolveRouteFromPathname,
+} from './config/seoConfig';
+import { applyDocumentSeo } from './utils/seo';
 import { Navbar } from './components/Navbar';
 import { Footer, type LegalDocType } from './components/Footer';
 import { LegalModal } from './components/LegalModal';
 import { HomePage } from './pages/HomePage';
-import { FeaturesPage } from './pages/FeaturesPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { DownloadPage } from './pages/DownloadPage';
-import { AboutPage } from './pages/AboutPage';
-import { SupportPage } from './pages/SupportPage';
 
-const VALID_ROUTES: PageRoute[] = ['home', 'features', 'privacy', 'download', 'about', 'support'];
+// Code-split secondary routes to keep initial homepage bundle lean for Core Web Vitals
+const FeaturesPage = lazy(() =>
+  import('./pages/FeaturesPage').then((m) => ({ default: m.FeaturesPage }))
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
+const DownloadPage = lazy(() =>
+  import('./pages/DownloadPage').then((m) => ({ default: m.DownloadPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const SupportPage = lazy(() =>
+  import('./pages/SupportPage').then((m) => ({ default: m.SupportPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
-const PAGE_TITLES: Record<PageRoute, string> = {
-  home: `${BRAND_CONFIG.name} – ${BRAND_CONFIG.tagline} | Android Web Browser`,
-  features: `Features – ${BRAND_CONFIG.name}`,
-  privacy: `Privacy & Security – ${BRAND_CONFIG.name}`,
-  download: `Download Center – ${BRAND_CONFIG.name}`,
-  about: `About & FAQ – ${BRAND_CONFIG.name}`,
-  support: `Contact & Support – ${BRAND_CONFIG.name}`,
-};
-
-function readRouteFromHash(): PageRoute {
+function readInitialRoute(): PageRoute | 'not-found' {
   if (typeof window === 'undefined') return 'home';
-  const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase() as PageRoute;
-  return VALID_ROUTES.includes(raw) ? raw : 'home';
+
+  // Preserve compatibility with any legacy hash bookmarks (e.g. /#features -> /features/)
+  const legacyHash = resolveLegacyHashRoute(window.location.hash);
+  if (legacyHash) {
+    const canonicalPath = getRoutePath(legacyHash);
+    if (window.location.pathname !== canonicalPath || window.location.hash) {
+      window.history.replaceState(null, '', canonicalPath);
+    }
+    return legacyHash;
+  }
+
+  const resolved = resolveRouteFromPathname(window.location.pathname);
+
+  // Normalize missing trailing slash on valid subroutes (e.g. /features -> /features/)
+  if (resolved !== 'not-found') {
+    const canonicalPath = getRoutePath(resolved);
+    if (
+      window.location.pathname !== canonicalPath &&
+      window.location.pathname !== '/index.html'
+    ) {
+      window.history.replaceState(null, '', canonicalPath + window.location.hash);
+    }
+  }
+
+  return resolved;
 }
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageRoute>(() => readRouteFromHash());
+  const [currentPage, setCurrentPage] = useState<PageRoute | 'not-found'>(() =>
+    readInitialRoute()
+  );
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
 
   useEffect(() => {
     const handleRouteSync = () => {
-      setCurrentPage(readRouteFromHash());
+      const legacyHash = resolveLegacyHashRoute(window.location.hash);
+      if (legacyHash) {
+        const canonicalPath = getRoutePath(legacyHash);
+        window.history.replaceState(null, '', canonicalPath);
+        setCurrentPage(legacyHash);
+      } else {
+        setCurrentPage(resolveRouteFromPathname(window.location.pathname));
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    window.addEventListener('hashchange', handleRouteSync);
+
     window.addEventListener('popstate', handleRouteSync);
+    window.addEventListener('hashchange', handleRouteSync);
     return () => {
-      window.removeEventListener('hashchange', handleRouteSync);
       window.removeEventListener('popstate', handleRouteSync);
+      window.removeEventListener('hashchange', handleRouteSync);
     };
   }, []);
 
   useEffect(() => {
-    document.title = PAGE_TITLES[currentPage];
+    applyDocumentSeo(currentPage);
   }, [currentPage]);
 
   const handleNavigate = useCallback((page: PageRoute) => {
+    const targetPath = getRoutePath(page);
     setCurrentPage(page);
-    const nextHash = page === 'home' ? '#home' : `#${page}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.pushState(null, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -62,23 +104,24 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#080910] text-white veyra-grid-bg">
       <Navbar currentPage={currentPage} onNavigate={handleNavigate} />
 
-      <main className="flex-1">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentPage}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+      <main id="main-content" className="flex-1">
+        <div key={currentPage} className="veyra-page-enter">
+          <Suspense
+            fallback={
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 py-24 text-center text-sm text-[#A5A9BC]">
+                Loading VEYRA page…
+              </div>
+            }
           >
             {currentPage === 'home' && <HomePage onNavigate={handleNavigate} />}
             {currentPage === 'features' && <FeaturesPage onNavigate={handleNavigate} />}
             {currentPage === 'privacy' && <PrivacyPage onNavigate={handleNavigate} />}
             {currentPage === 'download' && <DownloadPage onNavigate={handleNavigate} />}
             {currentPage === 'about' && <AboutPage onNavigate={handleNavigate} />}
-            {currentPage === 'support' && <SupportPage />}
-          </motion.div>
-        </AnimatePresence>
+            {currentPage === 'support' && <SupportPage onNavigate={handleNavigate} />}
+            {currentPage === 'not-found' && <NotFoundPage onNavigate={handleNavigate} />}
+          </Suspense>
+        </div>
       </main>
 
       <Footer
