@@ -3,11 +3,13 @@ import { ExternalLink } from 'lucide-react';
 import {
   BRAND_CONFIG,
   FOOTER_NAV_ITEMS,
+  REPOSITORY_CONFIG,
   SUPPORT_CONFIG,
   type PageRoute,
 } from '../config/veyraConfig';
 import { VeyraLogo } from './VeyraLogo';
 import { RouteLink } from './RouteLink';
+import { GitHubIcon } from './GitHubIcon';
 
 export type LegalDocType = 'privacy-policy' | 'terms';
 
@@ -93,6 +95,16 @@ export const Footer: React.FC<FooterProps> = ({
                 className="inline-flex items-center gap-1.5 text-[#A5A9BC] hover:text-white transition-colors w-fit"
               >
                 <span>{BRAND_CONFIG.productDomain}</span>
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+              <a
+                href={REPOSITORY_CONFIG.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-white hover:text-[#38E8FF] transition-colors w-fit pt-0.5"
+              >
+                <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>GitHub · {REPOSITORY_CONFIG.name}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
             </div>

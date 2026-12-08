@@ -11,7 +11,7 @@ import {
   buildStructuredDataForRoute,
   type RouteSeoMetadata,
 } from './src/config/seoConfig.ts';
-import { BRAND_CONFIG, type PageRoute } from './src/config/veyraConfig.ts';
+import { BRAND_CONFIG, REPOSITORY_CONFIG, type PageRoute } from './src/config/veyraConfig.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -48,7 +48,12 @@ function buildPrerenderedRootMarkup(meta: RouteSeoMetadata): string {
     .map((line) => `<li>${escapeHtml(line)}</li>`)
     .join('');
 
-  return `<div id="root"><header><a href="/">${escapeHtml(BRAND_CONFIG.name)}</a><nav aria-label="Primary navigation">${navLinks}</nav></header><main><h1>${escapeHtml(meta.prerenderHeading)}</h1><p>${escapeHtml(meta.prerenderSummary)}</p><ul>${highlightsHtml}</ul></main><footer><p>${escapeHtml(BRAND_CONFIG.name)} — ${escapeHtml(BRAND_CONFIG.tagline)} Developed by ${escapeHtml(BRAND_CONFIG.developer)}.</p></footer></div>`;
+  const repoSectionHtml =
+    meta.route === 'home'
+      ? `<section><h2>Open Source Development</h2><p>Explore the VEYRA Browser Android project, discover its source code, follow development updates and contribute to building a faster and more private browsing experience.</p><p>Repository: ${escapeHtml(REPOSITORY_CONFIG.name)} · Organization: ${escapeHtml(REPOSITORY_CONFIG.organization)} · Platform: ${escapeHtml(REPOSITORY_CONFIG.platform)} · Technology: ${escapeHtml(REPOSITORY_CONFIG.technology)} · Visibility: ${escapeHtml(REPOSITORY_CONFIG.visibility)}</p><a href="${escapeHtml(REPOSITORY_CONFIG.url)}" target="_blank" rel="noopener noreferrer">View on GitHub — VEYRA Browser Android Repository</a></section>`
+      : '';
+
+  return `<div id="root"><header><a href="/">${escapeHtml(BRAND_CONFIG.name)}</a><nav aria-label="Primary navigation">${navLinks}</nav></header><main><h1>${escapeHtml(meta.prerenderHeading)}</h1><p>${escapeHtml(meta.prerenderSummary)}</p><ul>${highlightsHtml}</ul>${repoSectionHtml}</main><footer><p>${escapeHtml(BRAND_CONFIG.name)} — ${escapeHtml(BRAND_CONFIG.tagline)} Developed by ${escapeHtml(BRAND_CONFIG.developer)}.</p><a href="${escapeHtml(REPOSITORY_CONFIG.url)}" target="_blank" rel="noopener noreferrer">GitHub: ${escapeHtml(REPOSITORY_CONFIG.name)}</a></footer></div>`;
 }
 
 function buildRouteHtml(baseHtml: string, route: PageRoute): string {

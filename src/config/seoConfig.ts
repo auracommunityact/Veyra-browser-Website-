@@ -1,4 +1,4 @@
-import { BRAND_CONFIG, FAQ_ITEMS, type PageRoute } from './veyraConfig.ts';
+import { BRAND_CONFIG, FAQ_ITEMS, REPOSITORY_CONFIG, type PageRoute } from './veyraConfig.ts';
 
 export const SITE_ORIGIN = 'https://veyra.auracommunityact.me';
 export const OG_IMAGE_URL = `${SITE_ORIGIN}/veyra-og-image.png`;
@@ -31,25 +31,25 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
     route: 'home',
     path: '/',
     canonicalUrl: `${SITE_ORIGIN}/`,
-    title: 'VEYRA Browser – Fast, Smart & Private Web Browsing',
+    title: 'VEYRA Browser – Fast, Smart & Private Android Web Browser',
     description:
-      'Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access.',
+      'Discover VEYRA Browser, an open-source Android web browser by Aura Community ACT built with Kotlin, Jetpack Compose, and GeckoView for smart, modern, privacy-focused browsing.',
     robots: 'index, follow',
     ogType: 'website',
-    ogTitle: 'VEYRA Browser – Fast, Smart & Private Web Browsing',
+    ogTitle: 'VEYRA Browser – Fast, Smart & Private Android Web Browser',
     ogDescription:
-      'Discover VEYRA Browser by Aura Community ACT. Experience a modern web browsing experience with smart browsing tools, a clean interface and convenient website access.',
+      'Discover VEYRA Browser, an open-source Android web browser by Aura Community ACT built with Kotlin, Jetpack Compose, and GeckoView. Explore features and source code on GitHub.',
     ogImage: OG_IMAGE_URL,
     ogImageAlt: 'VEYRA Browser — Browse Beyond Limits. Android Web Browser by Aura Community ACT.',
     breadcrumbName: 'Home',
     sourceFile: 'src/pages/HomePage.tsx',
     prerenderHeading: 'Browse Beyond Limits.',
     prerenderSummary:
-      'Experience a new generation of browsing with VEYRA Browser by Aura Community ACT—a modern Android interface, smarter download tools, passkey support, and a privacy-focused browsing experience.',
+      'Experience a new generation of browsing with VEYRA Browser by Aura Community ACT—an open-source Android web browser built with Kotlin, Jetpack Compose, and GeckoView.',
     prerenderHighlights: [
       'Modern Android browsing interface with website shortcuts, favicon support, and recently visited websites.',
       'Smart Download Manager with real-time progress, Android notifications, and APK/file installation support.',
-      'Passkey support and transparent privacy controls designed by Aura Community ACT.',
+      'Open Source Development: public repository VEYRA-Browser-Android on GitHub built with Kotlin, Jetpack Compose and GeckoView.',
     ],
   },
   features: {
@@ -276,6 +276,7 @@ export function buildStructuredDataForRoute(route: PageRoute): Record<string, un
     operatingSystem: BRAND_CONFIG.platform,
     softwareVersion: 'V1.0',
     url: `${SITE_ORIGIN}/`,
+    codeRepository: REPOSITORY_CONFIG.url,
     description: ROUTE_SEO.home.description,
     image: OG_IMAGE_URL,
     author: {

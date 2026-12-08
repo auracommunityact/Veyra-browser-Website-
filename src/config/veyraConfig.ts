@@ -313,6 +313,15 @@ export const SUPPORT_CONFIG: SupportConfig = {
   productWebsite: 'https://veyra.auracommunityact.me',
 };
 
+export const REPOSITORY_CONFIG = {
+  url: 'https://github.com/AuraCommunityACTOfficial/VEYRA-Browser-Android',
+  name: 'VEYRA-Browser-Android',
+  organization: 'Aura Community ACT',
+  platform: 'Android',
+  technology: 'Kotlin, Jetpack Compose and GeckoView',
+  visibility: 'Public',
+} as const;
+
 export const NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'features', label: 'Features' },

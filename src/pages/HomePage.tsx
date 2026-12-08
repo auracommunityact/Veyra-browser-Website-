@@ -4,18 +4,22 @@ import {
   ArrowRight,
   ShieldCheck,
   Smartphone,
-  KeyRound,
-  FolderDown,
+  ExternalLink,
+  Code2,
+  GitBranch,
+  Eye,
+  Building2,
 } from 'lucide-react';
 import {
   BRAND_CONFIG,
+  REPOSITORY_CONFIG,
   VEYRA_FEATURES,
   type PageRoute,
 } from '../config/veyraConfig';
 import { VeyraLogo } from '../components/VeyraLogo';
-import { AndroidBrowserMockup } from '../components/AndroidBrowserMockup';
 import { FeatureCard } from '../components/FeatureCard';
 import { RouteLink } from '../components/RouteLink';
+import { GitHubIcon } from '../components/GitHubIcon';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -44,96 +48,68 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       />
 
       {/* Hero Section */}
-      <section className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-20 lg:pt-20 lg:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-          {/* Left Narrative Column */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="flex items-center gap-3">
-              <VeyraLogo variant="transparent" className="w-11 h-11 shrink-0" />
-              <div className="text-xs sm:text-sm font-medium text-[#A5A9BC]">
-                <span className="text-white font-semibold">{BRAND_CONFIG.name}</span>
-                <span aria-hidden="true" className="mx-2 text-white/30">
-                  ·
-                </span>
-                <span className="text-[#38E8FF]">Android Web Browser</span>
-                <span aria-hidden="true" className="mx-2 text-white/30">
-                  ·
-                </span>
-                <span>{BRAND_CONFIG.developer}</span>
-              </div>
-            </div>
-
-            <h1
-              className="font-display font-bold tracking-tight text-white leading-[1.06]"
-              style={{ fontSize: 'clamp(2.5rem, 5vw, 4.35rem)', textWrap: 'balance' }}
-            >
-              Browse Beyond{' '}
-              <span className="bg-gradient-to-r from-[#38E8FF] via-[#00B4FF] to-[#8B5CF6] bg-clip-text text-transparent">
-                Limits.
+      <section className="relative max-w-5xl mx-auto px-5 sm:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
+        <div className="flex flex-col items-center text-center space-y-6">
+          <div className="flex items-center justify-center gap-3">
+            <VeyraLogo variant="transparent" className="w-11 h-11 shrink-0" />
+            <div className="text-xs sm:text-sm font-medium text-[#A5A9BC]">
+              <span className="text-white font-semibold">{BRAND_CONFIG.name}</span>
+              <span aria-hidden="true" className="mx-2 text-white/30">
+                ·
               </span>
-            </h1>
-
-            <p className="text-base sm:text-lg text-[#A5A9BC] leading-relaxed max-w-xl">
-              Experience a new generation of browsing with a modern interface, smarter tools and a
-              privacy-focused browsing experience.
-            </p>
-
-            {/* Hero Primary & Secondary Actions */}
-            <div className="pt-2 flex flex-wrap items-center gap-4">
-              <RouteLink
-                to="download"
-                onNavigate={onNavigate}
-                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.28)] transition-all active:scale-[0.99] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-              >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>Download VEYRA</span>
-              </RouteLink>
-
-              <RouteLink
-                to="features"
-                onNavigate={onNavigate}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#10121D]/90 border border-white/15 hover:border-[#38E8FF]/50 hover:bg-[#141728] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
-              >
-                <span>Explore Features</span>
-                <ArrowRight className="w-4 h-4 text-[#38E8FF] shrink-0" />
-              </RouteLink>
-            </div>
-
-            {/* Grounded Architecture Notes (No fake stats or invented ratings) */}
-            <div className="pt-6 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
-              <div className="flex items-start gap-2.5">
-                <Smartphone className="w-4 h-4 text-[#38E8FF] mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-xs font-semibold text-white">Built for Android</p>
-                  <p className="text-xs text-[#A5A9BC] mt-0.5">
-                    Thumb-friendly bottom bar &amp; native notifications
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <FolderDown className="w-4 h-4 text-[#00B4FF] mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-xs font-semibold text-white">Smart Downloads</p>
-                  <p className="text-xs text-[#A5A9BC] mt-0.5">
-                    Real-time progress &amp; APK install handoff
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <KeyRound className="w-4 h-4 text-[#8B5CF6] mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-xs font-semibold text-white">Passkey Ready</p>
-                  <p className="text-xs text-[#A5A9BC] mt-0.5">
-                    Modern passwordless sign-in standards
-                  </p>
-                </div>
-              </div>
+              <span className="text-[#38E8FF]">Android Web Browser</span>
+              <span aria-hidden="true" className="mx-2 text-white/30">
+                ·
+              </span>
+              <span>{BRAND_CONFIG.developer}</span>
             </div>
           </div>
 
-          {/* Right Interactive CSS Android Mockup */}
-          <div className="lg:col-span-5 flex justify-center">
-            <AndroidBrowserMockup />
+          <h1
+            className="font-display font-bold tracking-tight text-white leading-[1.06]"
+            style={{ fontSize: 'clamp(2.5rem, 5.2vw, 4.5rem)', textWrap: 'balance' }}
+          >
+            Browse Beyond{' '}
+            <span className="bg-gradient-to-r from-[#38E8FF] via-[#00B4FF] to-[#8B5CF6] bg-clip-text text-transparent">
+              Limits.
+            </span>
+          </h1>
+
+          <p className="text-base sm:text-lg text-[#A5A9BC] leading-relaxed max-w-2xl">
+            Experience a new generation of browsing with a modern interface, smarter tools and a
+            privacy-focused browsing experience.
+          </p>
+
+          {/* Hero Primary & Secondary Actions */}
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
+            <RouteLink
+              to="download"
+              onNavigate={onNavigate}
+              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.28)] transition-all active:scale-[0.99] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              <span>Download VEYRA</span>
+            </RouteLink>
+
+            <RouteLink
+              to="features"
+              onNavigate={onNavigate}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#10121D]/90 border border-white/15 hover:border-[#38E8FF]/50 hover:bg-[#141728] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+            >
+              <span>Explore Features</span>
+              <ArrowRight className="w-4 h-4 text-[#38E8FF] shrink-0" />
+            </RouteLink>
+
+            <a
+              href={REPOSITORY_CONFIG.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="View VEYRA Browser Android repository on GitHub (opens in a new tab)"
+              className="group inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+            >
+              <GitHubIcon className="w-4 h-4 text-white shrink-0 transition-transform duration-150 group-hover:scale-105" />
+              <span>View on GitHub</span>
+            </a>
           </div>
         </div>
       </section>
@@ -169,6 +145,103 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             {featuredList.map((feature) => (
               <FeatureCard key={feature.id} feature={feature} />
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Open Source Development Section */}
+      <section
+        aria-labelledby="open-source-heading"
+        className="relative border-t border-white/[0.07]"
+      >
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20">
+          <div className="veyra-glass-card rounded-3xl p-7 sm:p-10 lg:p-12 space-y-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <div className="inline-flex items-center gap-2 text-xs font-mono text-[#38E8FF]">
+                  <GitHubIcon className="w-4 h-4 text-white shrink-0" />
+                  <span>GitHub · {REPOSITORY_CONFIG.name}</span>
+                </div>
+                <h2
+                  id="open-source-heading"
+                  className="font-display font-bold tracking-tight text-white"
+                  style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', textWrap: 'balance' }}
+                >
+                  Open Source Development
+                </h2>
+                <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
+                  Explore the VEYRA Browser Android project, discover its source code, follow
+                  development updates and contribute to building a faster and more private browsing
+                  experience.
+                </p>
+              </div>
+
+              <div className="shrink-0">
+                <a
+                  href={REPOSITORY_CONFIG.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="View Repository VEYRA-Browser-Android on GitHub (opens in a new tab)"
+                  className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10121D]"
+                >
+                  <GitHubIcon className="w-4 h-4 text-white shrink-0" />
+                  <span>View Repository</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-[#38E8FF] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </a>
+              </div>
+            </div>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-2 border-t border-white/[0.08]">
+              <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-4">
+                <dt className="flex items-center gap-1.5 text-xs text-[#A5A9BC]">
+                  <GitBranch className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
+                  <span>Repository</span>
+                </dt>
+                <dd className="mt-1.5 font-mono text-xs sm:text-sm font-medium text-white break-words">
+                  {REPOSITORY_CONFIG.name}
+                </dd>
+              </div>
+
+              <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-4">
+                <dt className="flex items-center gap-1.5 text-xs text-[#A5A9BC]">
+                  <Building2 className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                  <span>Organization</span>
+                </dt>
+                <dd className="mt-1.5 text-sm font-medium text-white">
+                  {REPOSITORY_CONFIG.organization}
+                </dd>
+              </div>
+
+              <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-4">
+                <dt className="flex items-center gap-1.5 text-xs text-[#A5A9BC]">
+                  <Smartphone className="w-3.5 h-3.5 text-[#00B4FF] shrink-0" />
+                  <span>Platform</span>
+                </dt>
+                <dd className="mt-1.5 text-sm font-medium text-white">
+                  {REPOSITORY_CONFIG.platform}
+                </dd>
+              </div>
+
+              <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-4 sm:col-span-2 lg:col-span-1">
+                <dt className="flex items-center gap-1.5 text-xs text-[#A5A9BC]">
+                  <Code2 className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
+                  <span>Technology</span>
+                </dt>
+                <dd className="mt-1.5 text-xs sm:text-sm font-medium text-white leading-snug">
+                  {REPOSITORY_CONFIG.technology}
+                </dd>
+              </div>
+
+              <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-4">
+                <dt className="flex items-center gap-1.5 text-xs text-[#A5A9BC]">
+                  <Eye className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
+                  <span>Visibility</span>
+                </dt>
+                <dd className="mt-1.5 font-mono text-sm font-medium text-[#38E8FF]">
+                  {REPOSITORY_CONFIG.visibility}
+                </dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
