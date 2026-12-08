@@ -1,8 +1,9 @@
 import React from 'react';
-import { Home, Compass, Download, ShieldCheck } from 'lucide-react';
-import type { PageRoute } from '../config/veyraConfig';
+import { Home, Compass, Milestone, ShieldCheck } from 'lucide-react';
+import { REPOSITORY_CONFIG, type PageRoute } from '../config/veyraConfig';
 import { RouteLink } from '../components/RouteLink';
 import { VeyraLogo } from '../components/VeyraLogo';
+import { GitHubIcon } from '../components/GitHubIcon';
 
 interface NotFoundPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -49,12 +50,12 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onNavigate }) => {
         </RouteLink>
 
         <RouteLink
-          to="download"
+          to="roadmap"
           onNavigate={onNavigate}
           className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap"
         >
-          <Download className="w-4 h-4 text-[#38E8FF] shrink-0" />
-          <span>Download Center</span>
+          <Milestone className="w-4 h-4 text-[#38E8FF] shrink-0" />
+          <span>Roadmap</span>
         </RouteLink>
 
         <RouteLink
@@ -63,8 +64,18 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ onNavigate }) => {
           className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap"
         >
           <ShieldCheck className="w-4 h-4 text-[#38E8FF] shrink-0" />
-          <span>Privacy &amp; Security</span>
+          <span>Privacy</span>
         </RouteLink>
+
+        <a
+          href={REPOSITORY_CONFIG.links.repository}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium text-white bg-[#161B22] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap"
+        >
+          <GitHubIcon className="w-4 h-4 shrink-0" />
+          <span>GitHub</span>
+        </a>
       </div>
     </section>
   );

@@ -11,8 +11,14 @@ import {
   CheckCircle2,
   Send,
 } from 'lucide-react';
-import { BRAND_CONFIG, SUPPORT_CONFIG, type PageRoute } from '../config/veyraConfig';
+import {
+  BRAND_CONFIG,
+  REPOSITORY_CONFIG,
+  SUPPORT_CONFIG,
+  type PageRoute,
+} from '../config/veyraConfig';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { GitHubIcon } from '../components/GitHubIcon';
 
 interface SupportPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -230,6 +236,36 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
               properties for project announcements and release updates.
             </p>
             <div className="space-y-2.5 pt-2 border-t border-white/[0.08] text-xs font-mono">
+              <a
+                href={REPOSITORY_CONFIG.links.repository}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#080910] border border-white/[0.07] text-white hover:border-[#38E8FF]/45 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2 truncate">
+                  <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{REPOSITORY_CONFIG.name}</span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
+              </a>
+              <a
+                href={REPOSITORY_CONFIG.links.contributing}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#080910] border border-white/[0.07] text-[#A5A9BC] hover:text-white hover:border-white/20 transition-colors"
+              >
+                <span>CONTRIBUTING.md</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+              <a
+                href={REPOSITORY_CONFIG.links.security}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#080910] border border-white/[0.07] text-[#A5A9BC] hover:text-white hover:border-white/20 transition-colors"
+              >
+                <span>SECURITY.md (Vulnerability Policy)</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
               <a
                 href={SUPPORT_CONFIG.developerWebsite}
                 target="_blank"

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { X, Shield, FileText } from 'lucide-react';
-import { BRAND_CONFIG } from '../config/veyraConfig';
+import { X, Shield, FileText, ExternalLink } from 'lucide-react';
+import { BRAND_CONFIG, REPOSITORY_CONFIG } from '../config/veyraConfig';
 import type { LegalDocType } from './Footer';
 
 interface LegalModalProps {
@@ -21,6 +21,9 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
   if (!docType) return null;
 
   const isPrivacy = docType === 'privacy-policy';
+  const sourceUrl = isPrivacy
+    ? REPOSITORY_CONFIG.links.privacyPolicy
+    : REPOSITORY_CONFIG.links.termsOfUse;
 
   return (
     <div
@@ -39,10 +42,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
             {isPrivacy ? (
               <Shield className="w-5 h-5 text-[#38E8FF]" />
             ) : (
-              <FileText className="w-5 h-5 text-[#8B5CF6]" />
+              <FileText className="w-5 h-5 text-[#C4B5FD]" />
             )}
             <h2 id="legal-modal-title" className="text-lg font-semibold text-white">
-              {isPrivacy ? 'Privacy Policy' : 'Terms & Conditions'}
+              {isPrivacy ? 'Privacy Policy (Draft Summary)' : 'Terms of Use (Draft Summary)'}
             </h2>
           </div>
           <button
@@ -59,85 +62,93 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
           {isPrivacy ? (
             <>
               <p className="text-xs font-mono text-[#38E8FF]">
-                {BRAND_CONFIG.name} · {BRAND_CONFIG.developer}
+                {BRAND_CONFIG.name} · Draft synchronized with PRIVACY_POLICY.md
               </p>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">1. Website &amp; App Scope</h3>
+                <h3 className="text-base font-semibold text-white">1. Draft Status &amp; Scope</h3>
                 <p>
-                  This Privacy Policy describes how {BRAND_CONFIG.developer} approaches user data
-                  for the official {BRAND_CONFIG.name} website ({BRAND_CONFIG.productDomain}) and
-                  the {BRAND_CONFIG.name} Android application.
+                  The repository privacy policy is currently a draft template describing intended
+                  privacy principles for {BRAND_CONFIG.name} for Android by {BRAND_CONFIG.developer}.
+                  It must be reviewed and completed against actual application behavior prior to
+                  public release.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">2. Local-First Browsing Data</h3>
+                <h3 className="text-base font-semibold text-white">2. Browsing Data &amp; Permissions</h3>
                 <p>
-                  Browsing shortcuts, recently visited websites, download history, and private
-                  browsing sessions in {BRAND_CONFIG.name} are intended to reside locally on your
-                  Android device. Private browsing sessions avoid retaining local history and
-                  cookies once closed.
+                  Browsers process visited URLs, page content, cookies, cache, downloads, and site
+                  permissions. Permissions (camera, microphone, location, notifications, file
+                  access) are intended to be requested only when needed and explained in context.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">3. Network &amp; Third-Party Sites</h3>
+                <h3 className="text-base font-semibold text-white">3. Private Browsing &amp; External Sites</h3>
                 <p>
-                  When you visit external websites through {BRAND_CONFIG.name}, those websites
-                  receive standard internet connection metadata governed by their own privacy
-                  policies. {BRAND_CONFIG.name} does not operate a VPN service and does not
-                  guarantee complete online anonymity.
+                  Searches and external websites are governed by their own privacy policies. Private
+                  browsing cannot hide activity from destination websites, network operators,
+                  employers, schools, or internet service providers.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">4. Support Submissions</h3>
+                <h3 className="text-base font-semibold text-white">4. Diagnostics &amp; Downloads</h3>
                 <p>
-                  Information entered in the Contact &amp; Support forms is validated locally in your
-                  browser and is only transmitted if a backend endpoint or email channel is
-                  explicitly configured and initiated by you.
+                  No analytics, advertising SDK, crash-reporting service, or telemetry provider is
+                  assumed. Downloaded files follow Android storage rules and are not uploaded unless
+                  a disclosed user-requested feature requires it.
                 </p>
               </section>
             </>
           ) : (
             <>
-              <p className="text-xs font-mono text-[#8B5CF6]">
-                {BRAND_CONFIG.name} · {BRAND_CONFIG.developer}
+              <p className="text-xs font-mono text-[#C4B5FD]">
+                {BRAND_CONFIG.name} · Draft synchronized with TERMS_OF_USE.md &amp; LICENSE.md
               </p>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">1. Acceptance of Terms</h3>
+                <h3 className="text-base font-semibold text-white">1. Draft Status &amp; Acceptance</h3>
                 <p>
-                  By accessing {BRAND_CONFIG.productDomain} or installing official releases of{' '}
-                  {BRAND_CONFIG.name}, you agree to these Terms &amp; Conditions set forth by{' '}
-                  {BRAND_CONFIG.developer}.
+                  The repository Terms of Use are currently a draft template for {BRAND_CONFIG.name},
+                  published by {BRAND_CONFIG.developer}, and will undergo final legal review before
+                  public app distribution.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">2. Software Distribution</h3>
+                <h3 className="text-base font-semibold text-white">2. Permitted Use &amp; Third-Party Sites</h3>
                 <p>
-                  Official Android APK packages should only be downloaded from the verified Download
-                  Center once published by {BRAND_CONFIG.developer}. Users are responsible for
-                  reviewing Android device permissions when installing files or APK packages.
+                  VEYRA is a browser, not the publisher or operator of websites users visit.
+                  External websites, search providers, downloads, and services are governed by their
+                  own terms and policies.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">3. Feature Availability</h3>
+                <h3 className="text-base font-semibold text-white">3. Downloads &amp; Availability</h3>
                 <p>
-                  Capabilities labeled as Development Roadmap (such as native Ad Blocking) represent
-                  planned engineering work and are not guaranteed for immediate availability until
-                  officially documented in release notes.
+                  Users remain responsible for deciding whether a downloaded file is trustworthy to
+                  open or install. Android security warnings and confirmation screens must never be
+                  bypassed. Features may change during development.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">4. Intellectual Property</h3>
+                <h3 className="text-base font-semibold text-white">4. Proprietary Intellectual Property</h3>
                 <p>
-                  The {BRAND_CONFIG.name} name, logo artwork, and website design belong to{' '}
-                  {BRAND_CONFIG.developer}. Provided as-is without implied warranties to the extent
-                  permitted by applicable law.
+                  Per LICENSE.md, VEYRA branding, source code, documentation, and project materials
+                  are proprietary to {BRAND_CONFIG.developer} unless explicitly stated otherwise.
+                  Viewing the repository on GitHub does not grant additional rights.
                 </p>
               </section>
             </>
           )}
         </div>
 
-        <div className="px-6 py-3.5 border-t border-white/10 flex justify-end bg-[#0C0E17]">
+        <div className="px-6 py-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#0C0E17]">
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#38E8FF] hover:text-white transition-colors"
+          >
+            <span>Read full document on GitHub</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          </a>
           <button
             type="button"
             onClick={onClose}

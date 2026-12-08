@@ -1,82 +1,56 @@
 import React from 'react';
 import {
-  EyeOff,
-  Lock,
-  Network,
-  ShieldBan,
+  ShieldCheck,
   UserCheck,
-  FileSearch,
+  FolderDown,
+  KeyRound,
+  Network,
   AlertCircle,
+  ExternalLink,
   ArrowRight,
+  Lock,
 } from 'lucide-react';
-import type { PageRoute } from '../config/veyraConfig';
+import {
+  PRIVACY_PRINCIPLES,
+  REPOSITORY_CONFIG,
+  type PageRoute,
+} from '../config/veyraConfig';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { RouteLink } from '../components/RouteLink';
+import { StatusText } from '../components/StatusText';
+import { GitHubIcon } from '../components/GitHubIcon';
 
 interface PrivacyPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-const PRIVACY_PILLARS = [
+const PRINCIPLE_ICONS = {
+  'privacy-principles': ShieldCheck,
+  'user-controlled-permissions': UserCheck,
+  'safe-download-handling': FolderDown,
+  'passkey-security': KeyRound,
+} as const;
+
+const SECURITY_DOC_LINKS = [
   {
-    id: 'private-browsing',
-    index: '01',
-    title: 'Private Browsing',
-    icon: EyeOff,
-    summary:
-      'Open isolated private browsing sessions when you prefer not to keep browsing history, site cookies, or form entries stored locally on your Android device after closing the session.',
-    details:
-      'Private sessions separate local storage from standard tabs, while downloaded files explicitly saved by you remain in your Android device storage.',
+    label: 'PRIVACY_POLICY.md',
+    note: 'Draft policy template',
+    href: REPOSITORY_CONFIG.links.privacyPolicy,
   },
   {
-    id: 'secure-connections',
-    index: '02',
-    title: 'Secure Website Connections',
-    icon: Lock,
-    summary:
-      'VEYRA highlights encrypted HTTPS website connections directly in the address bar so you can verify when traffic between your browser and a website is protected in transit.',
-    details:
-      'Encrypted HTTPS connections help protect page content and credentials from eavesdropping on public Wi-Fi networks.',
+    label: 'SECURITY.md',
+    note: 'Private vulnerability reporting',
+    href: REPOSITORY_CONFIG.links.security,
   },
   {
-    id: 'private-dns',
-    index: '03',
-    title: 'Private DNS Information',
-    icon: Network,
-    summary:
-      'VEYRA respects Android’s native Private DNS (DNS-over-TLS) configuration so domain name lookups follow the encrypted DNS provider you configure in Android Settings.',
-    details:
-      'To enable or review Private DNS, open Android Settings → Network & Internet → Private DNS on your device.',
+    label: 'docs/SECURITY_ARCHITECTURE.md',
+    note: 'Threat-aware browser design',
+    href: `${REPOSITORY_CONFIG.links.repository}/blob/main/docs/SECURITY_ARCHITECTURE.md`,
   },
   {
-    id: 'ad-blocking-roadmap',
-    index: '04',
-    title: 'Ad-Blocking Roadmap',
-    icon: ShieldBan,
-    summary:
-      'Native ad blocking is planned on the VEYRA development roadmap and is not yet active in initial builds.',
-    details:
-      'Rather than rushing fragile filters or making premature claims, Aura Community ACT is designing user-controlled filtering to be released once thoroughly tested for page compatibility.',
-  },
-  {
-    id: 'user-privacy',
-    index: '05',
-    title: 'User Privacy',
-    icon: UserCheck,
-    summary:
-      'VEYRA is designed around keeping browsing personal and giving users clear control over browsing history, recently visited shortcuts, and local site data.',
-    details:
-      'You can clear local browsing data directly from the browser without needing an external account or cloud profile.',
-  },
-  {
-    id: 'data-transparency',
-    index: '06',
-    title: 'Data Transparency',
-    icon: FileSearch,
-    summary:
-      'We believe privacy tools should explain clearly how data moves on the web instead of hiding behind marketing slogans.',
-    details:
-      'Websites you choose to visit still receive standard HTTP/HTTPS request metadata, and Android OS services handle network transport and system-level credential prompts.',
+    label: 'docs/AD_BLOCKER.md',
+    note: 'Content blocking & Private DNS boundaries',
+    href: `${REPOSITORY_CONFIG.links.repository}/blob/main/docs/AD_BLOCKER.md`,
   },
 ];
 
@@ -84,27 +58,44 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-16 space-y-12">
       {/* Header */}
-      <div className="max-w-3xl space-y-3 pb-8 border-b border-white/[0.08]">
-        <Breadcrumbs currentLabel="Privacy & Security" onNavigate={onNavigate} />
-        <p className="text-xs font-mono text-[#38E8FF]">Privacy &amp; Security</p>
-        <h1
-          className="font-display font-bold tracking-tight text-white"
-          style={{ fontSize: 'clamp(2rem, 3.8vw, 3.1rem)', textWrap: 'balance' }}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-white/[0.08]">
+        <div className="max-w-3xl space-y-3">
+          <Breadcrumbs currentLabel="Privacy" onNavigate={onNavigate} />
+          <p className="text-xs font-mono text-[#38E8FF]">
+            Privacy &amp; Security Architecture
+          </p>
+          <h1
+            className="font-display font-bold tracking-tight text-white"
+            style={{ fontSize: 'clamp(2rem, 3.8vw, 3.1rem)', textWrap: 'balance' }}
+          >
+            Privacy Principles &amp; Honest Security Boundaries
+          </h1>
+          <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
+            Every privacy and security commitment below is synchronized directly with{' '}
+            <span className="font-mono text-white">README.md</span>,{' '}
+            <span className="font-mono text-white">PRIVACY_POLICY.md</span>,{' '}
+            <span className="font-mono text-white">SECURITY.md</span>, and the engineering design
+            documents in <span className="font-mono text-white">VEYRA-Browser-Android</span>.
+          </p>
+        </div>
+
+        <a
+          href={REPOSITORY_CONFIG.links.security}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap shrink-0"
         >
-          Clear Privacy Controls &amp; Honest Security Boundaries
-        </h1>
-        <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-          Understanding how your browser handles sessions, website encryption, DNS settings, and
-          local storage should be straightforward. Below is our transparent overview of privacy and
-          security in VEYRA Browser.
-        </p>
+          <Lock className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
+          <span>Read SECURITY.md</span>
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+        </a>
       </div>
 
-      {/* Six Core Privacy & Security Pillars */}
+      {/* Four Core Privacy & Security Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {PRIVACY_PILLARS.map((pillar) => {
-          const Icon = pillar.icon;
-          const isRoadmap = pillar.id === 'ad-blocking-roadmap';
+        {PRIVACY_PRINCIPLES.map((pillar) => {
+          const Icon =
+            PRINCIPLE_ICONS[pillar.id as keyof typeof PRINCIPLE_ICONS] ?? ShieldCheck;
           return (
             <article
               key={pillar.id}
@@ -112,19 +103,10 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
             >
               <div>
                 <div className="flex items-center justify-between gap-3">
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center border ${
-                      isRoadmap
-                        ? 'bg-[#8B5CF6]/12 border-[#8B5CF6]/30 text-[#C4B5FD]'
-                        : 'bg-[#00B4FF]/10 border-[#38E8FF]/25 text-[#38E8FF]'
-                    }`}
-                  >
+                  <div className="w-11 h-11 rounded-xl bg-[#00B4FF]/10 border border-[#38E8FF]/25 text-[#38E8FF] flex items-center justify-center">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className="text-xs font-mono text-[#A5A9BC]">
-                    {pillar.index}
-                    {isRoadmap ? ' · Roadmap' : ''}
-                  </span>
+                  <StatusText status={pillar.status} prefix={pillar.index} />
                 </div>
 
                 <h2 className="mt-5 font-display text-xl font-semibold text-white tracking-tight">
@@ -141,46 +123,97 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
         })}
       </div>
 
-      {/* Explicit Transparency Notice: No VPN or Complete Anonymity Claim */}
+      {/* Private DNS & Content Blocking Boundary */}
+      <section
+        aria-label="Private DNS and Content Blocking Scope"
+        className="rounded-2xl bg-[#10121D] border border-white/12 p-6 sm:p-8 space-y-4"
+      >
+        <div className="flex items-center gap-2.5 text-white">
+          <Network className="w-5 h-5 text-[#38E8FF] shrink-0" />
+          <h2 className="font-display text-lg sm:text-xl font-semibold">
+            Android Private DNS vs. Browser Content Blocking
+          </h2>
+        </div>
+        <p className="text-sm text-[#A5A9BC] leading-relaxed max-w-4xl">
+          Per <span className="font-mono text-white">docs/AD_BLOCKER.md</span>, Android Private DNS
+          is an operating-system setting—VEYRA will never silently change Android’s device-wide
+          Private DNS setting or claim device-wide blocking from an in-app browser toggle. Planned
+          browser-level content blocking will clearly explain its scope, offer protection on/off and
+          per-site controls where supported, and never ship a fake toggle that changes no network
+          behavior.
+        </p>
+      </section>
+
+      {/* Explicit Transparency Notice */}
       <section
         aria-label="Important Privacy Clarification"
         className="rounded-2xl bg-[#10121D] border border-white/12 p-6 sm:p-8 space-y-3"
       >
         <div className="flex items-center gap-2.5 text-white">
-          <AlertCircle className="w-5 h-5 text-[#38E8FF] shrink-0" />
+          <AlertCircle className="w-5 h-5 text-[#C4B5FD] shrink-0" />
           <h2 className="font-display text-lg sm:text-xl font-semibold">
             What VEYRA Browser Does Not Claim
           </h2>
         </div>
         <p className="text-sm text-[#A5A9BC] leading-relaxed max-w-4xl">
-          VEYRA Browser is an Android web browser—it <strong className="text-white">does not include a built-in VPN service</strong> and{' '}
-          <strong className="text-white">does not guarantee complete online anonymity</strong>.
-          Even during private browsing sessions, your internet service provider (ISP), local network
-          administrator, mobile carrier, and the destination websites you visit may still observe
-          your IP address and standard network traffic patterns.
+          VEYRA Browser is an Android browser project—it{' '}
+          <strong className="text-white">does not include a built-in VPN</strong>,{' '}
+          <strong className="text-white">does not guarantee complete online anonymity</strong>,
+          and <strong className="text-white">never silently installs APK files</strong>. Even in
+          private mode, destination websites, internet service providers, employers, schools, and
+          network operators can still observe standard network traffic.
         </p>
       </section>
 
+      {/* Authoritative Repository Security Documents */}
+      <section aria-label="Security Documentation on GitHub" className="space-y-4">
+        <p className="text-xs font-mono text-[#A5A9BC]">
+          Authoritative Privacy &amp; Security Documents in VEYRA-Browser-Android
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {SECURITY_DOC_LINKS.map((doc) => (
+            <a
+              key={doc.label}
+              href={doc.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-xl bg-[#10121D]/85 border border-white/[0.09] hover:border-[#38E8FF]/45 p-4 flex items-start justify-between gap-3 transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-medium text-white group-hover:text-[#38E8FF] transition-colors break-words">
+                  {doc.label}
+                </p>
+                <p className="mt-1 text-xs text-[#A5A9BC]">{doc.note}</p>
+              </div>
+              <ExternalLink className="w-3.5 h-3.5 text-[#A5A9BC] group-hover:text-[#38E8FF] shrink-0 mt-0.5" />
+            </a>
+          ))}
+        </div>
+      </section>
+
       {/* Bottom CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
         <p className="text-sm text-[#A5A9BC]">
-          Have a security question or want to report a privacy concern?
+          Need to report a security concern privately? Review SECURITY.md before opening any public
+          issue.
         </p>
         <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={REPOSITORY_CONFIG.links.security}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 transition-colors"
+          >
+            <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>Security Policy</span>
+          </a>
           <RouteLink
-            to="support"
+            to="roadmap"
             onNavigate={onNavigate}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors"
           >
-            <span>Contact Support</span>
+            <span>View Roadmap</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#38E8FF]" />
-          </RouteLink>
-          <RouteLink
-            to="download"
-            onNavigate={onNavigate}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#7C3AED] to-[#0077E6] hover:brightness-110 transition-all"
-          >
-            <span>Download Center</span>
           </RouteLink>
         </div>
       </div>

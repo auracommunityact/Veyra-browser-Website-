@@ -1,31 +1,37 @@
 import React, { useState } from 'react';
-import { ArrowRight, Info } from 'lucide-react';
-import { VEYRA_FEATURES, type PageRoute } from '../config/veyraConfig';
+import { ArrowRight, ExternalLink, Info } from 'lucide-react';
+import {
+  REPOSITORY_CONFIG,
+  VEYRA_FEATURES,
+  type PageRoute,
+  type VeyraFeature,
+} from '../config/veyraConfig';
 import { FeatureCard } from '../components/FeatureCard';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { RouteLink } from '../components/RouteLink';
+import { GitHubIcon } from '../components/GitHubIcon';
 
 interface FeaturesPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-type FilterKey = 'all' | 'browsing' | 'downloads' | 'security' | 'roadmap';
+type FilterKey = 'all' | VeyraFeature['category'];
 
 export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
 
   const filtered = VEYRA_FEATURES.filter((item) => {
     if (activeFilter === 'all') return true;
-    if (activeFilter === 'roadmap') return item.status !== 'available';
     return item.category === activeFilter;
   });
 
   const filterButtons: { id: FilterKey; label: string }[] = [
     { id: 'all', label: `All (${VEYRA_FEATURES.length})` },
-    { id: 'browsing', label: 'Browsing' },
-    { id: 'downloads', label: 'Downloads & Files' },
-    { id: 'security', label: 'Security & Privacy' },
-    { id: 'roadmap', label: 'Roadmap' },
+    { id: 'experience', label: 'Browser Experience' },
+    { id: 'tabs', label: 'Tabs & Bookmarks' },
+    { id: 'privacy', label: 'Privacy & Blocking' },
+    { id: 'downloads', label: 'Downloads' },
+    { id: 'passkeys', label: 'Passkeys' },
   ];
 
   return (
@@ -34,17 +40,20 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-white/[0.08]">
         <div className="space-y-3 max-w-2xl">
           <Breadcrumbs currentLabel="Features" onNavigate={onNavigate} />
-          <p className="text-xs font-mono text-[#38E8FF]">VEYRA Browser · Capabilities</p>
+          <p className="text-xs font-mono text-[#C4B5FD]">
+            VEYRA Browser · 13 Planned Capabilities
+          </p>
           <h1
             className="font-display font-bold tracking-tight text-white"
             style={{ fontSize: 'clamp(2rem, 3.8vw, 3.1rem)', textWrap: 'balance' }}
           >
-            Built for Modern Android Browsing
+            Planned Features for Android Browsing
           </h1>
           <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-            Explore every capability engineered into VEYRA Browser—from favicon-rich shortcuts and
-            real-time Android download management to Passkey sign-ins and our transparent
-            development roadmap.
+            Synchronized directly with <span className="font-mono text-white">README.md</span> and{' '}
+            <span className="font-mono text-white">docs/FEATURES.md</span>. Every feature below is
+            planned for the Android application and will move to Implemented only after verified
+            code and device testing land in the repository.
           </p>
         </div>
 
@@ -71,16 +80,28 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Configurable Status Transparency Note */}
-      <div className="rounded-2xl bg-[#10121D]/80 border border-[#8B5CF6]/25 p-4 sm:p-5 flex items-start gap-3.5 text-sm text-[#A5A9BC]">
-        <Info className="w-5 h-5 text-[#C4B5FD] shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          <span className="text-white font-medium">Transparent Feature Availability:</span> Core
-          capabilities are clearly distinguished from planned roadmap milestones. Native{' '}
-          <span className="text-white">Ad Blocking</span> is marked as a{' '}
-          <span className="text-[#C4B5FD]">Development Roadmap</span> feature and is not claimed as
-          available until officially shipped and documented in release notes.
-        </p>
+      {/* Repository Status Transparency Notice */}
+      <div className="rounded-2xl bg-[#10121D]/80 border border-[#8B5CF6]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-[#A5A9BC]">
+        <div className="flex items-start gap-3.5">
+          <Info className="w-5 h-5 text-[#C4B5FD] shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <span className="text-white font-medium">Honest Status Tracking:</span> The official
+            Android repository is currently a Phase 0 documentation and project-planning scaffold.
+            All 13 browser capabilities below are labeled{' '}
+            <span className="font-mono text-[#C4B5FD]">Planned</span> and are not claimed as
+            shipped.
+          </p>
+        </div>
+        <a
+          href={`${REPOSITORY_CONFIG.links.repository}/blob/main/docs/FEATURES.md`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-[#38E8FF] hover:text-white transition-colors whitespace-nowrap shrink-0"
+        >
+          <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
+          <span>docs/FEATURES.md</span>
+          <ExternalLink className="w-3 h-3 shrink-0" />
+        </a>
       </div>
 
       {/* Features Grid */}
@@ -90,25 +111,34 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
         ))}
       </div>
 
-      {/* Bottom Navigation Link */}
+      {/* Bottom Navigation Links */}
       <div className="pt-8 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-lg font-semibold text-white">
-            Want to learn how VEYRA handles privacy and security?
+            Explore the planned architecture and delivery roadmap
           </h2>
           <p className="text-sm text-[#A5A9BC] mt-1">
-            Review our approach to private sessions, HTTPS connections, Private DNS, and data
-            transparency.
+            Review how Kotlin, Jetpack Compose, and Mozilla GeckoView power Phases 1 through 4.
           </p>
         </div>
-        <RouteLink
-          to="privacy"
-          onNavigate={onNavigate}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap shrink-0"
-        >
-          <span>Privacy &amp; Security</span>
-          <ArrowRight className="w-4 h-4 text-[#38E8FF]" />
-        </RouteLink>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <RouteLink
+            to="technology"
+            onNavigate={onNavigate}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap"
+          >
+            <span>Technology Stack</span>
+            <ArrowRight className="w-4 h-4 text-[#38E8FF]" />
+          </RouteLink>
+          <RouteLink
+            to="roadmap"
+            onNavigate={onNavigate}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/50 transition-colors whitespace-nowrap"
+          >
+            <span>Roadmap</span>
+            <ArrowRight className="w-4 h-4 text-[#38E8FF]" />
+          </RouteLink>
+        </div>
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ export const Footer: React.FC<FooterProps> = ({
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Brand Summary */}
-          <div className="md:col-span-5 space-y-3">
+          <div className="md:col-span-4 space-y-3">
             <RouteLink
               to="home"
               onNavigate={onNavigate}
@@ -41,17 +41,19 @@ export const Footer: React.FC<FooterProps> = ({
               </span>
             </RouteLink>
             <p className="text-sm text-[#A5A9BC] max-w-sm leading-relaxed">
-              {BRAND_CONFIG.tagline} A modern Android web browser developed by{' '}
-              {BRAND_CONFIG.developer}.
+              {BRAND_CONFIG.description}
+            </p>
+            <p className="text-xs font-mono text-[#A5A9BC]">
+              {BRAND_CONFIG.projectStatusLabel}
             </p>
           </div>
 
-          {/* Primary Site Navigation */}
-          <div className="md:col-span-4 space-y-3">
-            <p className="text-xs font-semibold text-white">Navigation</p>
+          {/* Site Navigation */}
+          <div className="md:col-span-3 space-y-3">
+            <p className="text-xs font-semibold text-white">Website</p>
             <nav
               aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm"
+              className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm"
             >
               {FOOTER_NAV_ITEMS.map((item) => {
                 const isActive = currentPage === item.id;
@@ -74,37 +76,93 @@ export const Footer: React.FC<FooterProps> = ({
             </nav>
           </div>
 
-          {/* Developer Info */}
+          {/* GitHub Repository Docs */}
+          <div className="md:col-span-2 space-y-2.5 text-xs">
+            <p className="font-semibold text-white">Repository Docs</p>
+            <ul className="space-y-2 text-[#A5A9BC]">
+              <li>
+                <a
+                  href={REPOSITORY_CONFIG.links.readme}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  README.md
+                </a>
+              </li>
+              <li>
+                <a
+                  href={REPOSITORY_CONFIG.links.roadmap}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  ROADMAP.md
+                </a>
+              </li>
+              <li>
+                <a
+                  href={REPOSITORY_CONFIG.links.changelog}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  CHANGELOG.md
+                </a>
+              </li>
+              <li>
+                <a
+                  href={REPOSITORY_CONFIG.links.contributing}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  CONTRIBUTING.md
+                </a>
+              </li>
+              <li>
+                <a
+                  href={REPOSITORY_CONFIG.links.security}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  SECURITY.md
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Organization & Links */}
           <div className="md:col-span-3 space-y-2.5 text-sm">
-            <p className="text-xs font-semibold text-white">Developer</p>
-            <p className="text-[#A5A9BC]">Developed by {BRAND_CONFIG.developer}</p>
-            <div className="flex flex-col gap-1.5 text-xs font-mono">
-              <a
-                href={SUPPORT_CONFIG.developerWebsite}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[#38E8FF] hover:text-white transition-colors w-fit"
-              >
-                <span>{BRAND_CONFIG.developerDomain}</span>
-                <ExternalLink className="w-3 h-3 shrink-0" />
-              </a>
+            <p className="text-xs font-semibold text-white">{BRAND_CONFIG.developer}</p>
+            <div className="flex flex-col gap-2 text-xs font-mono">
               <a
                 href={SUPPORT_CONFIG.productWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[#A5A9BC] hover:text-white transition-colors w-fit"
+                className="inline-flex items-center gap-1.5 text-[#38E8FF] hover:text-white transition-colors w-fit"
               >
                 <span>{BRAND_CONFIG.productDomain}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
               <a
-                href={REPOSITORY_CONFIG.url}
+                href={SUPPORT_CONFIG.developerWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#A5A9BC] hover:text-white transition-colors w-fit"
+              >
+                <span>{BRAND_CONFIG.developerDomain}</span>
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+              <a
+                href={REPOSITORY_CONFIG.links.repository}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-white hover:text-[#38E8FF] transition-colors w-fit pt-0.5"
               >
                 <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>GitHub · {REPOSITORY_CONFIG.name}</span>
+                <span>{REPOSITORY_CONFIG.name}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
             </div>
@@ -116,20 +174,36 @@ export const Footer: React.FC<FooterProps> = ({
           <p>
             © {BRAND_CONFIG.copyrightYear} {BRAND_CONFIG.developer}. All rights reserved.
           </p>
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a
+              href={REPOSITORY_CONFIG.links.privacyPolicy}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
+            >
+              Privacy Policy (GitHub)
+            </a>
+            <a
+              href={REPOSITORY_CONFIG.links.termsOfUse}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
+            >
+              Terms of Use (GitHub)
+            </a>
             <button
               type="button"
               onClick={() => onOpenLegal('privacy-policy')}
               className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
             >
-              Privacy Policy
+              Summary
             </button>
             <button
               type="button"
               onClick={() => onOpenLegal('terms')}
               className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
             >
-              Terms &amp; Conditions
+              Terms Summary
             </button>
           </div>
         </div>

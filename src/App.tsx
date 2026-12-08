@@ -11,12 +11,18 @@ import { Footer, type LegalDocType } from './components/Footer';
 import { LegalModal } from './components/LegalModal';
 import { HomePage } from './pages/HomePage';
 
-// Code-split secondary routes to keep initial homepage bundle lean for Core Web Vitals
+// Code-split secondary routes to keep initial homepage bundle lean
 const FeaturesPage = lazy(() =>
   import('./pages/FeaturesPage').then((m) => ({ default: m.FeaturesPage }))
 );
 const PrivacyPage = lazy(() =>
   import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
+const TechnologyPage = lazy(() =>
+  import('./pages/TechnologyPage').then((m) => ({ default: m.TechnologyPage }))
+);
+const RoadmapPage = lazy(() =>
+  import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
 );
 const DownloadPage = lazy(() =>
   import('./pages/DownloadPage').then((m) => ({ default: m.DownloadPage }))
@@ -34,7 +40,7 @@ const NotFoundPage = lazy(() =>
 function readInitialRoute(): PageRoute | 'not-found' {
   if (typeof window === 'undefined') return 'home';
 
-  // Preserve compatibility with any legacy hash bookmarks (e.g. /#features -> /features/)
+  // Preserve compatibility with legacy hash bookmarks (e.g. /#features -> /features/)
   const legacyHash = resolveLegacyHashRoute(window.location.hash);
   if (legacyHash) {
     const canonicalPath = getRoutePath(legacyHash);
@@ -46,7 +52,7 @@ function readInitialRoute(): PageRoute | 'not-found' {
 
   const resolved = resolveRouteFromPathname(window.location.pathname);
 
-  // Normalize missing trailing slash on valid subroutes (e.g. /features -> /features/)
+  // Normalize missing trailing slash on valid subroutes (e.g. /roadmap -> /roadmap/)
   if (resolved !== 'not-found') {
     const canonicalPath = getRoutePath(resolved);
     if (
@@ -116,6 +122,8 @@ export default function App() {
             {currentPage === 'home' && <HomePage onNavigate={handleNavigate} />}
             {currentPage === 'features' && <FeaturesPage onNavigate={handleNavigate} />}
             {currentPage === 'privacy' && <PrivacyPage onNavigate={handleNavigate} />}
+            {currentPage === 'technology' && <TechnologyPage onNavigate={handleNavigate} />}
+            {currentPage === 'roadmap' && <RoadmapPage onNavigate={handleNavigate} />}
             {currentPage === 'download' && <DownloadPage onNavigate={handleNavigate} />}
             {currentPage === 'about' && <AboutPage onNavigate={handleNavigate} />}
             {currentPage === 'support' && <SupportPage onNavigate={handleNavigate} />}

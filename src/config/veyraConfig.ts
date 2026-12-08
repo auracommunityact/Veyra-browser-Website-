@@ -1,54 +1,107 @@
-export type PageRoute = 'home' | 'features' | 'privacy' | 'download' | 'about' | 'support';
+export type PageRoute =
+  | 'home'
+  | 'features'
+  | 'privacy'
+  | 'technology'
+  | 'roadmap'
+  | 'about'
+  | 'download'
+  | 'support';
 
-export type FeatureStatus = 'available' | 'in_development' | 'roadmap';
+/**
+ * Authoritative status taxonomy synchronized with the official
+ * AuraCommunityActOfficial/VEYRA-Browser-Android repository.
+ */
+export type ProjectStatus = 'Planned' | 'In Development' | 'Implemented' | 'Available';
 
 export interface VeyraFeature {
   id: string;
   index: string;
   title: string;
   description: string;
-  category: 'browsing' | 'downloads' | 'security';
-  status: FeatureStatus;
-  statusLabel: string;
+  category: 'experience' | 'tabs' | 'privacy' | 'downloads' | 'passkeys';
+  status: ProjectStatus;
   iconName:
     | 'compass'
+    | 'search'
+    | 'layout-grid'
     | 'globe'
     | 'history'
+    | 'layers'
+    | 'eye-off'
+    | 'bookmark'
+    | 'shield-ban'
     | 'folder-down'
-    | 'activity'
     | 'bell'
     | 'package'
-    | 'key-round'
-    | 'shield'
-    | 'shield-ban'
-    | 'zap';
+    | 'key-round';
+}
+
+export interface TechnologyItem {
+  id: string;
+  area: string;
+  name: string;
+  role: string;
+  status: ProjectStatus;
+  iconName:
+    | 'code'
+    | 'layout'
+    | 'palette'
+    | 'globe'
+    | 'workflow'
+    | 'database'
+    | 'sliders'
+    | 'key'
+    | 'git-branch';
+}
+
+export interface RoadmapTask {
+  label: string;
+  status: ProjectStatus;
+}
+
+export interface RoadmapPhase {
+  id: string;
+  phaseNumber: string;
+  title: string;
+  summary: string;
+  status: ProjectStatus;
+  tasks: RoadmapTask[];
+}
+
+export interface PrivacyPrinciple {
+  id: string;
+  index: string;
+  title: string;
+  summary: string;
+  details: string;
+  status: ProjectStatus;
 }
 
 export interface ReleaseConfig {
-  /** Set to the official version string (e.g. "1.0.0") once published */
+  /** Current verified repository milestone */
+  projectStage: string;
+  /** Verified GitHub Releases URL — keep null until an actual signed Android APK release is published */
+  verifiedGithubReleaseUrl: string | null;
+  /** Published release tag (e.g. "v0.1.0-alpha") — keep null until published */
   currentVersion: string | null;
-  /** Set to the official signed APK download URL once hosted */
-  apkDownloadUrl: string | null;
-  /** Set to the exact APK file size (e.g. "44.2 MB") once built */
+  /** Verified APK file size — keep null until a genuine release APK exists */
   fileSize: string | null;
-  /** Set to the official release date (e.g. "YYYY-MM-DD") once published */
+  /** Published release date — keep null until published */
   releaseDate: string | null;
-  /** Set to the minimum supported Android version (e.g. "Android 10 (API 29)+") once finalized */
+  /** Pinned minimum Android API/version — keep null until the Android Gradle module pins minSdk */
   minAndroidVersion: string | null;
-  /** Optional SHA-256 checksum for APK verification */
+  /** SHA-256 checksum of published APK — keep null until a release APK exists */
   sha256Checksum: string | null;
-  /** Short summary shown in Download Center What's New block */
-  whatsNewSummary: string[];
+  /** Honest status summary synced with README.md and CHANGELOG.md */
+  statusNotes: string[];
 }
 
-export interface ReleaseHistoryEntry {
+export interface ChangelogEntry {
   id: string;
-  version: string;
-  releaseDate: string;
-  isPlaceholder?: boolean;
-  newFeatures: string[];
-  improvements: string[];
-  bugFixes: string[];
+  heading: string;
+  status: ProjectStatus;
+  items: string[];
 }
 
 export interface FaqItem {
@@ -59,14 +112,11 @@ export interface FaqItem {
 
 export interface SupportConfig {
   /**
-   * Set to a real backend POST endpoint (e.g. "https://api.auracommunityact.me/veyra/support")
-   * to enable direct online form submission. When null, forms validate inputs honestly and
-   * offer copy-to-clipboard / email draft options instead of faking submission success.
+   * Set to a real backend POST endpoint to enable direct online form submission.
+   * When null, forms validate inputs locally and provide a copyable formatted report
+   * or GitHub issue guidance instead of faking submission success.
    */
   submissionEndpoint: string | null;
-  /**
-   * Optional support email address for mailto fallback. Leave null until configured.
-   */
   supportEmail: string | null;
   developerWebsite: string;
   productWebsite: string;
@@ -81,177 +131,422 @@ export const BRAND_CONFIG = {
   developerDomain: 'auracommunityact.me',
   platform: 'Android',
   category: 'Web Browser',
-  mission: 'Making everyday browsing smarter, simpler and more accessible.',
+  description:
+    'VEYRA Browser is an Android browser project by Aura Community ACT, focused on speed, privacy, security, and a seamless browsing experience.',
+  mission: 'Making everyday browsing smarter, simpler, and more private.',
+  projectStatusLabel: 'In Development · Phase 0 (Documentation & Planning Scaffold)',
   copyrightYear: 2026,
 } as const;
 
+const REPO_BASE_URL = 'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android';
+
+export const REPOSITORY_CONFIG = {
+  url: REPO_BASE_URL,
+  organizationUrl: 'https://github.com/AuraCommunityActOfficial',
+  name: 'VEYRA-Browser-Android',
+  branch: 'main',
+  organization: 'Aura Community ACT',
+  platform: 'Android',
+  license: 'Proprietary (Publicly Viewable on GitHub)',
+  visibility: 'Public',
+  technologySummary: 'Kotlin, Jetpack Compose, Material 3, and Mozilla GeckoView (Planned)',
+  links: {
+    repository: REPO_BASE_URL,
+    readme: `${REPO_BASE_URL}/blob/main/README.md`,
+    roadmap: `${REPO_BASE_URL}/blob/main/ROADMAP.md`,
+    changelog: `${REPO_BASE_URL}/blob/main/CHANGELOG.md`,
+    privacyPolicy: `${REPO_BASE_URL}/blob/main/PRIVACY_POLICY.md`,
+    termsOfUse: `${REPO_BASE_URL}/blob/main/TERMS_OF_USE.md`,
+    security: `${REPO_BASE_URL}/blob/main/SECURITY.md`,
+    contributing: `${REPO_BASE_URL}/blob/main/CONTRIBUTING.md`,
+    license: `${REPO_BASE_URL}/blob/main/LICENSE.md`,
+    docs: `${REPO_BASE_URL}/tree/main/docs`,
+    issues: `${REPO_BASE_URL}/issues`,
+    releases: `${REPO_BASE_URL}/releases`,
+  },
+} as const;
+
 /**
- * CONFIGURABLE RELEASE INFORMATION
- * Replace null values below with verified production build data before publishing.
- * The UI automatically adapts from clearly marked configuration placeholders to live APK download links.
+ * OFFICIAL RELEASE STATUS
+ * Per README.md and CHANGELOG.md in VEYRA-Browser-Android:
+ * The repository currently contains project documentation and collaboration templates.
+ * A functioning Android application, Gradle wrapper, and release APK are not yet included.
  */
 export const RELEASE_CONFIG: ReleaseConfig = {
-  currentVersion: 'V1.0',
-  apkDownloadUrl: null,
-  fileSize: '500 MB to 1 GB',
-  releaseDate: 'Coming Soon',
-  minAndroidVersion: 'No requirement',
+  projectStage: 'Phase 0 — Documentation & Project-Planning Scaffold',
+  verifiedGithubReleaseUrl: null,
+  currentVersion: null,
+  fileSize: null,
+  releaseDate: null,
+  minAndroidVersion: null,
   sha256Checksum: null,
-  whatsNewSummary: [
-    'Upcoming V1.0 Android release featuring modern tab navigation, smart download tracking, passkey support, and privacy-focused browsing.',
-    'The official APK download link will go live here as soon as the V1.0 release is published.',
+  statusNotes: [
+    'The official Android repository currently contains architecture, feature, security, and build-planning documentation along with GitHub collaboration templates.',
+    'A functioning Android application, Gradle wrapper, and signed release APK are not yet published.',
+    'Once a genuine Android build is published by Aura Community ACT, this page will link directly to the verified GitHub Releases page.',
   ],
 };
 
 /**
- * EXTENSIBLE UPDATE HISTORY
- * Add new objects at the top of this array whenever a new VEYRA Browser build is published.
+ * Synchronized directly with CHANGELOG.md in VEYRA-Browser-Android.
  */
-export const RELEASE_HISTORY: ReleaseHistoryEntry[] = [
+export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
-    id: 'veyra-v1-0',
-    version: 'V1.0',
-    releaseDate: 'Coming Soon',
-    isPlaceholder: true,
-    newFeatures: [
-      'Modern Browsing Experience with Website Favicon Support and Recently Visited Websites.',
-      'Smart Download Manager with real-time progress, Android notifications, and APK/file installation handoff.',
-      'Passkey Support and privacy-focused browsing controls.',
-    ],
-    improvements: [
-      'Streamlined Android UI layout and responsive navigation across mobile screen sizes.',
-    ],
-    bugFixes: [
-      'Pre-release stability checks and community feedback tracking prior to V1.0 launch.',
+    id: 'unreleased-scaffold',
+    heading: 'Unreleased — Initial Repository Scaffold',
+    status: 'Available',
+    items: [
+      'Created the initial repository documentation scaffold.',
+      'Added project overview, architecture, feature, security, download manager, passkey, ad-blocker, UI/UX, and build-planning documents.',
+      'Added GitHub issue and pull-request templates, Code of Conduct, Contributing guide, Security policy, and draft Privacy Policy / Terms of Use.',
     ],
   },
 ];
 
 /**
- * CONFIGURABLE FEATURE CATALOG
- * Toggle `status` between 'available' | 'in_development' | 'roadmap' as capabilities ship.
+ * ALL 13 PLANNED FEATURES
+ * Synchronized with README.md and docs/FEATURES.md.
+ * Every browser feature is truthfully marked "Planned" until implemented and verified in Android source code.
  */
 export const VEYRA_FEATURES: VeyraFeature[] = [
   {
-    id: 'modern-browsing',
+    id: 'modern-browser-interface',
     index: '01',
-    title: 'Modern Browsing Experience',
+    title: 'Modern Browser Interface',
     description:
-      'A clean, futuristic Android interface designed for effortless one-handed navigation, distraction-free reading, and smooth tab transitions.',
-    category: 'browsing',
-    status: 'available',
-    statusLabel: 'Core Feature',
+      'A clean, distraction-free Material 3 and Jetpack Compose Android interface designed for responsive everyday navigation and light/dark theming.',
+    category: 'experience',
+    status: 'Planned',
     iconName: 'compass',
   },
   {
-    id: 'favicon-support',
+    id: 'website-search-address-bar',
     index: '02',
-    title: 'Website Favicon Support',
+    title: 'Website Search & Address Bar',
     description:
-      'Recognize bookmarks, shortcuts, and open tabs at a glance with automatic high-clarity website favicon loading across the interface.',
-    category: 'browsing',
-    status: 'available',
-    statusLabel: 'Core Feature',
+      'Unified search and URL input field with clear page loading progress, offline indicators, invalid URL handling, and readable page error states.',
+    category: 'experience',
+    status: 'Planned',
+    iconName: 'search',
+  },
+  {
+    id: 'home-page-shortcuts',
+    index: '03',
+    title: 'Home Page & Website Shortcuts',
+    description:
+      'A focused browser start screen with customizable website shortcuts displaying clear site labels and quick one-tap access.',
+    category: 'experience',
+    status: 'Planned',
+    iconName: 'layout-grid',
+  },
+  {
+    id: 'real-website-favicons',
+    index: '04',
+    title: 'Real Website Favicons',
+    description:
+      'Automatic loading and updating of real website favicons across shortcuts, tabs, bookmarks, and recently visited entries, with safe fallbacks when unavailable.',
+    category: 'experience',
+    status: 'Planned',
     iconName: 'globe',
   },
   {
-    id: 'recently-visited',
-    index: '03',
+    id: 'recently-visited-websites',
+    index: '05',
     title: 'Recently Visited Websites',
     description:
-      'Return to the pages you use most with an organized Recently Visited shelf right on your start screen—stored locally on your device.',
-    category: 'browsing',
-    status: 'available',
-    statusLabel: 'Core Feature',
+      'Quickly revisit frequent sites with an organized recently visited section showing page title, domain, and favicon—kept locally on-device.',
+    category: 'experience',
+    status: 'Planned',
     iconName: 'history',
   },
   {
-    id: 'smart-download-manager',
-    index: '04',
-    title: 'Smart Download Manager',
-    description:
-      'Inspect, organize, pause, resume, and manage saved documents, media, and packages from a dedicated built-in download hub.',
-    category: 'downloads',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'folder-down',
-  },
-  {
-    id: 'realtime-download-progress',
-    index: '05',
-    title: 'Real-time Download Progress',
-    description:
-      'Track active transfers with clear progress bars, file size visibility, and instant status updates without leaving your active tab.',
-    category: 'downloads',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'activity',
-  },
-  {
-    id: 'android-download-notifications',
+    id: 'multiple-browser-tabs',
     index: '06',
-    title: 'Android Download Notifications',
+    title: 'Multiple Browser Tabs',
     description:
-      'Native Android notification tray integration keeps you informed of active and completed downloads even when browsing in another app.',
-    category: 'downloads',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'bell',
+      'Create, switch, close, and restore multiple browser tabs with clear tab counts, page identity, and explicit GeckoView session lifecycle management.',
+    category: 'tabs',
+    status: 'Planned',
+    iconName: 'layers',
   },
   {
-    id: 'apk-file-installation',
+    id: 'private-browsing',
     index: '07',
-    title: 'APK and File Installation Support',
+    title: 'Private Browsing',
     description:
-      'Open downloaded files directly from the manager and hand off Android APK packages cleanly to the Android system package installer.',
-    category: 'downloads',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'package',
+      'Isolated private tabs with clear visual distinction that do not write to normal browsing history or retain persistent site cookies after closing.',
+    category: 'privacy',
+    status: 'Planned',
+    iconName: 'eye-off',
   },
   {
-    id: 'passkey-support',
+    id: 'bookmarks-browsing-history',
     index: '08',
-    title: 'Passkey Support',
+    title: 'Bookmarks & Browsing History',
     description:
-      'Sign in to compatible websites using modern passwordless Passkey standards integrated with Android credential providers.',
-    category: 'security',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'key-round',
+      'Add, edit, remove, and open bookmarks alongside searchable local browsing history and one-tap controls to clear stored browsing data.',
+    category: 'tabs',
+    status: 'Planned',
+    iconName: 'bookmark',
   },
   {
-    id: 'privacy-and-security',
+    id: 'privacy-content-blocking',
     index: '09',
-    title: 'Privacy and Security',
+    title: 'Privacy & Content Blocking',
     description:
-      'Privacy-conscious browsing defaults, private session mode, HTTPS connection awareness, and clear control over local site data.',
-    category: 'security',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'shield',
-  },
-  {
-    id: 'ad-blocking-roadmap',
-    index: '10',
-    title: 'Ad Blocking',
-    description:
-      'Planned native content filtering designed to reduce intrusive ads and page clutter directly inside VEYRA. Currently on the active development roadmap.',
-    category: 'security',
-    status: 'roadmap',
-    statusLabel: 'Development Roadmap',
+      'User-controlled browser-level content blocking, per-site permission prompts, and transparent disclosure of protection scope without fake toggles.',
+    category: 'privacy',
+    status: 'Planned',
     iconName: 'shield-ban',
   },
   {
-    id: 'fast-browsing',
-    index: '11',
-    title: 'Fast Browsing Experience',
+    id: 'download-manager',
+    index: '10',
+    title: 'Download Manager',
     description:
-      'Lightweight mobile layout, responsive controls, and streamlined page rendering focused on everyday speed on Android devices.',
-    category: 'browsing',
-    status: 'available',
-    statusLabel: 'Core Feature',
-    iconName: 'zap',
+      'Dedicated download queue showing filename, source host, progress, and observable states—with cancel, retry, open, share, delete, and supported resume behavior.',
+    category: 'downloads',
+    status: 'Planned',
+    iconName: 'folder-down',
+  },
+  {
+    id: 'download-progress-notifications',
+    index: '11',
+    title: 'Download Progress Notifications',
+    description:
+      'Native Android notification tray progress updates and cancellation actions respecting Android notification permissions and background execution rules.',
+    category: 'downloads',
+    status: 'Planned',
+    iconName: 'bell',
+  },
+  {
+    id: 'apk-installation-handoff',
+    index: '12',
+    title: 'APK Installation Hand-off',
+    description:
+      'Safe hand-off of downloaded APK files to Android’s official system Package Installer only after explicit user selection—never silently installing packages.',
+    category: 'downloads',
+    status: 'Planned',
+    iconName: 'package',
+  },
+  {
+    id: 'passkey-webauthn-support',
+    index: '13',
+    title: 'Passkey & WebAuthn Support',
+    description:
+      'Passwordless WebAuthn/passkey sign-in through supported GeckoView and Android Credential Manager APIs with lifecycle-safe error and cancellation handling.',
+    category: 'passkeys',
+    status: 'Planned',
+    iconName: 'key-round',
+  },
+];
+
+/**
+ * PLANNED TECHNOLOGY STACK
+ * Synchronized directly with README.md and docs/ARCHITECTURE.md.
+ */
+export const TECHNOLOGY_STACK: TechnologyItem[] = [
+  {
+    id: 'kotlin',
+    area: 'Language',
+    name: 'Kotlin',
+    role: 'Primary Android application language emphasizing type safety, immutable UI state, and clear modular boundaries.',
+    status: 'Planned',
+    iconName: 'code',
+  },
+  {
+    id: 'jetpack-compose',
+    area: 'UI Framework',
+    name: 'Jetpack Compose',
+    role: 'Declarative Android UI layer for the home screen, address bar, tab switcher, download queue, and settings screens.',
+    status: 'Planned',
+    iconName: 'layout',
+  },
+  {
+    id: 'material-3',
+    area: 'Design System',
+    name: 'Material 3',
+    role: 'Adaptive Android design components, accessible touch targets, and cohesive dark/light surface styling.',
+    status: 'Planned',
+    iconName: 'palette',
+  },
+  {
+    id: 'mozilla-geckoview',
+    area: 'Browser Engine',
+    name: 'Mozilla GeckoView',
+    role: 'Dedicated web rendering runtime with explicit session lifecycle, security defaults, navigation delegates, and content-blocking integration.',
+    status: 'Planned',
+    iconName: 'globe',
+  },
+  {
+    id: 'coroutines-flow',
+    area: 'Async & State',
+    name: 'Kotlin Coroutines & Flow',
+    role: 'Structured concurrency and observable reactive streams separating browser-engine and download state from Compose UI.',
+    status: 'Planned',
+    iconName: 'workflow',
+  },
+  {
+    id: 'android-room',
+    area: 'Local Database',
+    name: 'Android Room Database',
+    role: 'Structured on-device persistence for bookmarks, browsing history, shortcuts, and download records.',
+    status: 'Planned',
+    iconName: 'database',
+  },
+  {
+    id: 'android-datastore',
+    area: 'Preferences',
+    name: 'Android DataStore',
+    role: 'Asynchronous, type-safe storage for non-sensitive user preferences and browser configuration settings.',
+    status: 'Planned',
+    iconName: 'sliders',
+  },
+  {
+    id: 'credential-manager',
+    area: 'Credentials',
+    name: 'Android Credential Manager',
+    role: 'Platform API integration for WebAuthn/passkey sign-in flows without storing private keys or plaintext passwords in app preferences.',
+    status: 'Planned',
+    iconName: 'key',
+  },
+  {
+    id: 'github-actions',
+    area: 'Continuous Integration',
+    name: 'GitHub Actions',
+    role: 'Automated repository checks today (docs-check workflow) and planned Android Gradle build, lint, and test CI once the app module lands.',
+    status: 'In Development',
+    iconName: 'git-branch',
+  },
+];
+
+/**
+ * OFFICIAL 5-PHASE DEVELOPMENT ROADMAP
+ * Synchronized directly with ROADMAP.md in VEYRA-Browser-Android.
+ */
+export const ROADMAP_PHASES: RoadmapPhase[] = [
+  {
+    id: 'phase-0',
+    phaseNumber: 'Phase 0',
+    title: 'Project foundation',
+    summary:
+      'Establish the official Android repository, engineering specifications, collaboration workflows, and baseline Gradle project setup.',
+    status: 'In Development',
+    tasks: [
+      { label: 'Create Android repository.', status: 'Implemented' },
+      { label: 'Establish project documentation and contribution guidance.', status: 'Implemented' },
+      { label: 'Add Android Gradle project and wrapper.', status: 'Planned' },
+      { label: 'Add app identity, versioning, and baseline CI.', status: 'Planned' },
+      { label: 'Add license/third-party notice review process.', status: 'Planned' },
+    ],
+  },
+  {
+    id: 'phase-1',
+    phaseNumber: 'Phase 1',
+    title: 'Browser foundation',
+    summary:
+      'Build the core Kotlin and Jetpack Compose shell powered by Mozilla GeckoView with tabs, shortcuts, favicons, bookmarks, and history.',
+    status: 'Planned',
+    tasks: [
+      { label: 'Kotlin application shell and Compose navigation.', status: 'Planned' },
+      { label: 'GeckoView integration and browser lifecycle management.', status: 'Planned' },
+      { label: 'Search/address bar and page loading/error states.', status: 'Planned' },
+      { label: 'Basic tab model and session restoration.', status: 'Planned' },
+      { label: 'Home page, shortcuts, and favicon retrieval.', status: 'Planned' },
+      { label: 'Bookmarks and browsing history.', status: 'Planned' },
+    ],
+  },
+  {
+    id: 'phase-2',
+    phaseNumber: 'Phase 2',
+    title: 'Privacy and reliability',
+    summary:
+      'Implement private browsing session isolation, clear data controls, content-blocking architecture, and permission security reviews.',
+    status: 'Planned',
+    tasks: [
+      { label: 'Private browsing session isolation.', status: 'Planned' },
+      { label: 'Clear browsing data controls.', status: 'Planned' },
+      { label: 'Content-blocking architecture and filter-list governance.', status: 'Planned' },
+      { label: 'Permission prompts and site settings.', status: 'Planned' },
+      { label: 'Security review of downloads and external intents.', status: 'Planned' },
+    ],
+  },
+  {
+    id: 'phase-3',
+    phaseNumber: 'Phase 3',
+    title: 'Downloads and credentials',
+    summary:
+      'Deliver observable download queues, Android progress notifications, safe APK installer hand-off, and WebAuthn/passkey flows.',
+    status: 'Planned',
+    tasks: [
+      { label: 'Download queue and progress UI.', status: 'Planned' },
+      { label: 'Android notification progress and cancellation.', status: 'Planned' },
+      { label: 'Retry/resume where the server and platform support it.', status: 'Planned' },
+      { label: 'Safe APK hand-off to Android Package Installer.', status: 'Planned' },
+      { label: 'WebAuthn/passkey support and lifecycle testing.', status: 'Planned' },
+    ],
+  },
+  {
+    id: 'phase-4',
+    phaseNumber: 'Phase 4',
+    title: 'Quality and release',
+    summary:
+      'Complete accessibility, localization, automated and real-device testing, final privacy/terms review, and signed release pipelines.',
+    status: 'Planned',
+    tasks: [
+      { label: 'Accessibility and localization review.', status: 'Planned' },
+      { label: 'Automated tests and device compatibility testing.', status: 'Planned' },
+      { label: 'Privacy policy and store listing review.', status: 'Planned' },
+      { label: 'Signed release pipeline and release checklist.', status: 'Planned' },
+    ],
+  },
+];
+
+/**
+ * PRIVACY & SECURITY PRINCIPLES
+ * Synchronized with README.md, PRIVACY_POLICY.md, docs/SECURITY_ARCHITECTURE.md,
+ * docs/AD_BLOCKER.md, docs/DOWNLOAD_MANAGER.md, and docs/PASSKEY_SUPPORT.md.
+ */
+export const PRIVACY_PRINCIPLES: PrivacyPrinciple[] = [
+  {
+    id: 'privacy-principles',
+    index: '01',
+    title: 'Transparent Privacy Principles',
+    summary:
+      'Explain privacy-sensitive behavior before enabling it, isolate private browsing sessions from normal history, and document protection scope honestly.',
+    details:
+      'Private browsing does not hide your activity from destination websites, network operators, employers, schools, or ISPs, and VEYRA never silently changes Android’s device-wide Private DNS setting.',
+    status: 'Planned',
+  },
+  {
+    id: 'user-controlled-permissions',
+    index: '02',
+    title: 'User-Controlled Permissions',
+    summary:
+      'Request only permissions required for an explicit, user-visible feature—camera, microphone, location, notifications, and file access are asked in context.',
+    details:
+      'Per-site permission prompts and global site controls are designed in Phase 2 alongside GeckoView permission delegates and clear local browsing data controls.',
+    status: 'Planned',
+  },
+  {
+    id: 'safe-download-handling',
+    index: '03',
+    title: 'Safe Download & APK Handling',
+    summary:
+      'Sanitize filenames, prevent path traversal, use Android scoped storage, and never bypass Android’s system APK installation confirmation.',
+    details:
+      'Downloaded files are written safely before finalizing and never trusted by extension alone. Installing an APK always launches Android’s official Package Installer after explicit user selection.',
+    status: 'Planned',
+  },
+  {
+    id: 'passkey-security',
+    index: '04',
+    title: 'Passkey & Credential Security',
+    summary:
+      'Delegate WebAuthn/passkey sign-ins to supported GeckoView and Android Credential Manager APIs—never storing private keys or plaintext passwords in app preferences.',
+    details:
+      'Credential callbacks are designed to be lifecycle-safe across screen rotation and process recreation, treating user cancellation as a normal outcome and never logging sensitive credential payloads.',
+    status: 'Planned',
   },
 ];
 
@@ -260,49 +555,49 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'what-is-veyra',
     question: 'What is VEYRA Browser?',
     answer:
-      'VEYRA Browser is a modern Android web browser developed by Aura Community ACT. It focuses on a clean interface, practical download management, passkey compatibility, and privacy-respecting everyday browsing.',
+      'VEYRA Browser is an Android browser project by Aura Community ACT, focused on speed, privacy, security, and a seamless browsing experience using Kotlin, Jetpack Compose, Material 3, and Mozilla GeckoView.',
   },
   {
-    id: 'available-for-android',
-    question: 'Is VEYRA available for Android?',
+    id: 'current-status',
+    question: 'Is there an Android APK available to download right now?',
     answer:
-      'VEYRA is built specifically for Android. Official APK release details, supported minimum Android version, and download links are published in the Download Center once configured for each release.',
+      'Not yet. The official VEYRA-Browser-Android GitHub repository is currently in Phase 0 (documentation and project-planning scaffold) and does not yet include a functioning Android app, Gradle wrapper, or release APK. Once a verified release is published, this website will link directly to GitHub Releases.',
   },
   {
-    id: 'how-to-download',
-    question: 'How do I download VEYRA?',
+    id: 'planned-vs-implemented',
+    question: 'Which features are already implemented versus planned?',
     answer:
-      'Visit the Download Center on veyra.auracommunityact.me. Once an official release build is configured and published, the verified Android APK download button, version number, and file details will be active there.',
+      'Right now, the repository documentation, engineering architecture specs, roadmap, security policy, and GitHub collaboration templates are available. All 13 browser features—including GeckoView browsing, tabs, private mode, content blocking, download manager, and passkeys—are clearly labeled Planned until implemented and tested in source code.',
+  },
+  {
+    id: 'technology-stack',
+    question: 'What technology stack is planned for VEYRA Browser?',
+    answer:
+      'The planned Android stack documented in README.md includes Kotlin, Jetpack Compose, Material 3, Mozilla GeckoView, Kotlin Coroutines and Flow, Android Room Database, Android DataStore, Android Credential Manager, and GitHub Actions.',
   },
   {
     id: 'apk-downloads',
-    question: 'Does VEYRA support APK downloads?',
+    question: 'How does VEYRA plan to handle downloads and APK files?',
     answer:
-      'Yes. VEYRA includes a Smart Download Manager with real-time progress tracking, Android notification integration, and direct handoff to Android’s standard installer for downloaded APK files and general file types (subject to your device permissions).',
+      'Phase 3 plans a dedicated download manager with observable states, Android notification progress, server-supported resume/retry, filename sanitization, and explicit hand-off to Android’s system Package Installer without ever silently installing APKs.',
   },
   {
     id: 'passkeys',
-    question: 'Does VEYRA support passkeys?',
+    question: 'How is Passkey / WebAuthn support planned?',
     answer:
-      'Yes. Passkey support is designed into VEYRA to work with compatible websites and your Android device’s credential manager for passwordless authentication.',
+      'Passkey and WebAuthn support is planned for Phase 3 using supported GeckoView and Android Credential Manager APIs. VEYRA will never store passkey private keys or plaintext passwords in app preferences, and will only mark passkeys as implemented after real-device testing passes.',
   },
   {
-    id: 'ad-blocker',
-    question: 'How does its Ad Blocker work?',
+    id: 'license-and-contributing',
+    question: 'What is the repository license and how can I follow or contribute?',
     answer:
-      'Native ad blocking is currently a planned development roadmap feature and is not yet active in initial builds. Our goal is to introduce transparent, user-controlled filtering once tested and verified for compatibility.',
+      'The VEYRA-Browser-Android repository is publicly viewable on GitHub under a proprietary license (Copyright Aura Community ACT, see LICENSE.md). You can read the documentation, review ROADMAP.md, and follow CONTRIBUTING.md for guidance on proposals and discussions.',
   },
   {
-    id: 'report-bug',
-    question: 'How can I report a bug?',
+    id: 'report-security-issue',
+    question: 'How do I report a security vulnerability or contact Aura Community ACT?',
     answer:
-      'Open the Contact & Support page and select the Bug Report tab. You can validate and format your device details and reproduction steps directly on the page to submit once an endpoint is connected, or copy the structured report to share with the team.',
-  },
-  {
-    id: 'contact-team',
-    question: 'How do I contact the development team?',
-    answer:
-      'You can reach Aura Community ACT through the Contact & Support page on this website or visit our developer portal at auracommunityact.me for official channels and project updates.',
+      'Do not post exploitable vulnerability details in public GitHub issues. Follow the private reporting instructions in SECURITY.md or reach Aura Community ACT through the Support page and official channels at auracommunityact.me.',
   },
 ];
 
@@ -313,28 +608,26 @@ export const SUPPORT_CONFIG: SupportConfig = {
   productWebsite: 'https://veyra.auracommunityact.me',
 };
 
-export const REPOSITORY_CONFIG = {
-  url: 'https://github.com/AuraCommunityACTOfficial/VEYRA-Browser-Android',
-  name: 'VEYRA-Browser-Android',
-  organization: 'Aura Community ACT',
-  platform: 'Android',
-  technology: 'Kotlin, Jetpack Compose and GeckoView',
-  visibility: 'Public',
-} as const;
-
+/**
+ * Primary top navigation bar links (Task 5.1):
+ * VEYRA logo | Home · Features · Privacy · Technology · Roadmap · About | GitHub button
+ */
 export const NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'features', label: 'Features' },
   { id: 'privacy', label: 'Privacy' },
+  { id: 'technology', label: 'Technology' },
+  { id: 'roadmap', label: 'Roadmap' },
   { id: 'about', label: 'About' },
-  { id: 'support', label: 'Support' },
 ];
 
 export const FOOTER_NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'features', label: 'Features' },
   { id: 'privacy', label: 'Privacy' },
-  { id: 'download', label: 'Download' },
+  { id: 'technology', label: 'Technology' },
+  { id: 'roadmap', label: 'Roadmap' },
   { id: 'about', label: 'About' },
+  { id: 'download', label: 'Release Status' },
   { id: 'support', label: 'Support' },
 ];

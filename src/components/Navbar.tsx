@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Download } from 'lucide-react';
-import { FOOTER_NAV_ITEMS, NAV_ITEMS, type PageRoute } from '../config/veyraConfig';
+import { Menu, X } from 'lucide-react';
+import {
+  FOOTER_NAV_ITEMS,
+  NAV_ITEMS,
+  REPOSITORY_CONFIG,
+  type PageRoute,
+} from '../config/veyraConfig';
 import { VeyraLogo } from './VeyraLogo';
 import { RouteLink } from './RouteLink';
+import { GitHubIcon } from './GitHubIcon';
 
 interface NavbarProps {
   currentPage: PageRoute | 'not-found';
@@ -27,7 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
 
   return (
     <header className="sticky top-0 z-40 bg-[#080910]/85 backdrop-blur-xl border-b border-white/[0.07]">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
         {/* Zone 1: Brand Wordmark */}
         <RouteLink
           to="home"
@@ -42,7 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
         </RouteLink>
 
         {/* Zone 2: Primary Navigation Links */}
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-7">
+        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7">
           {NAV_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
             return (
@@ -52,9 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
                 onNavigate={handleLinkClick}
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded ${
-                  isActive
-                    ? 'text-white'
-                    : 'text-[#A5A9BC] hover:text-white'
+                  isActive ? 'text-white' : 'text-[#A5A9BC] hover:text-white'
                 }`}
               >
                 {item.label}
@@ -69,20 +73,18 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
           })}
         </nav>
 
-        {/* Zone 3: Single Primary Action + Mobile Trigger */}
+        {/* Zone 3: GitHub Repository Button + Mobile Trigger */}
         <div className="flex items-center gap-3 shrink-0">
-          <RouteLink
-            to="download"
-            onNavigate={handleLinkClick}
-            className={`hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] ${
-              currentPage === 'download'
-                ? 'bg-[#38E8FF]/15 text-[#38E8FF] border border-[#38E8FF]/45'
-                : 'text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_24px_rgba(0,180,255,0.22)]'
-            }`}
+          <a
+            href={REPOSITORY_CONFIG.links.repository}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View VEYRA-Browser-Android on GitHub (opens in a new tab)"
+            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
           >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Download VEYRA</span>
-          </RouteLink>
+            <GitHubIcon className="w-4 h-4 text-white shrink-0" />
+            <span>GitHub</span>
+          </a>
 
           <button
             type="button"
@@ -90,7 +92,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[#A5A9BC] hover:text-white bg-[#10121D] border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+            className="lg:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[#A5A9BC] hover:text-white bg-[#10121D] border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -101,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
       {mobileMenuOpen && (
         <div
           id="mobile-nav-drawer"
-          className="md:hidden bg-[#0C0E17]/98 backdrop-blur-xl border-b border-white/10 px-5 py-4"
+          className="lg:hidden bg-[#0C0E17]/98 backdrop-blur-xl border-b border-white/10 px-5 py-4 space-y-3"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {FOOTER_NAV_ITEMS.map((item) => {
@@ -123,6 +125,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
               );
             })}
           </nav>
+
+          <div className="pt-2 border-t border-white/[0.08]">
+            <a
+              href={REPOSITORY_CONFIG.links.repository}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 transition-colors"
+            >
+              <GitHubIcon className="w-4 h-4 text-white shrink-0" />
+              <span>View on GitHub</span>
+            </a>
+          </div>
         </div>
       )}
     </header>

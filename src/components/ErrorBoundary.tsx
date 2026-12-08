@@ -43,7 +43,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   };
 
   private handleResetHome = (): void => {
-    window.location.hash = '#home';
+    window.history.pushState(null, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
     this.setState({
       hasError: false,
       error: null,

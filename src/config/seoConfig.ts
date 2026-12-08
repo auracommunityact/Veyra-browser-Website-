@@ -31,100 +31,125 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
     route: 'home',
     path: '/',
     canonicalUrl: `${SITE_ORIGIN}/`,
-    title: 'VEYRA Browser – Fast, Smart & Private Android Web Browser',
+    title: 'VEYRA Browser – Privacy-Focused Android Browser Project',
     description:
-      'Discover VEYRA Browser, an open-source Android web browser by Aura Community ACT built with Kotlin, Jetpack Compose, and GeckoView for smart, modern, privacy-focused browsing.',
+      'VEYRA Browser is an Android browser project by Aura Community ACT, focused on speed, privacy, security, and a seamless browsing experience with Kotlin, Jetpack Compose, and GeckoView.',
     robots: 'index, follow',
     ogType: 'website',
-    ogTitle: 'VEYRA Browser – Fast, Smart & Private Android Web Browser',
+    ogTitle: 'VEYRA Browser – Privacy-Focused Android Browser Project',
     ogDescription:
-      'Discover VEYRA Browser, an open-source Android web browser by Aura Community ACT built with Kotlin, Jetpack Compose, and GeckoView. Explore features and source code on GitHub.',
+      'Explore VEYRA Browser by Aura Community ACT: planned Android browser features, Kotlin/Jetpack Compose/GeckoView architecture, 5-phase roadmap, and official GitHub repository.',
     ogImage: OG_IMAGE_URL,
-    ogImageAlt: 'VEYRA Browser — Browse Beyond Limits. Android Web Browser by Aura Community ACT.',
+    ogImageAlt: 'VEYRA Browser — Android Browser Project by Aura Community ACT.',
     breadcrumbName: 'Home',
     sourceFile: 'src/pages/HomePage.tsx',
-    prerenderHeading: 'Browse Beyond Limits.',
+    prerenderHeading: 'VEYRA Browser — Browse Beyond Limits.',
     prerenderSummary:
-      'Experience a new generation of browsing with VEYRA Browser by Aura Community ACT—an open-source Android web browser built with Kotlin, Jetpack Compose, and GeckoView.',
+      'VEYRA Browser is an Android browser project by Aura Community ACT, focused on speed, privacy, security, and a seamless browsing experience. Currently in Phase 0 (documentation and project-planning scaffold).',
     prerenderHighlights: [
-      'Modern Android browsing interface with website shortcuts, favicon support, and recently visited websites.',
-      'Smart Download Manager with real-time progress, Android notifications, and APK/file installation support.',
-      'Open Source Development: public repository VEYRA-Browser-Android on GitHub built with Kotlin, Jetpack Compose and GeckoView.',
+      'Planned technology: Kotlin, Jetpack Compose, Material 3, Mozilla GeckoView, Coroutines & Flow, Room, DataStore, Android Credential Manager, and GitHub Actions.',
+      '13 planned Android browser features including tabs, private browsing, real favicons, content blocking, download manager, APK hand-off, and WebAuthn/passkeys.',
+      'Official GitHub repository: AuraCommunityActOfficial/VEYRA-Browser-Android with ROADMAP.md, architecture docs, and security guidelines.',
     ],
   },
   features: {
     route: 'features',
     path: '/features/',
     canonicalUrl: `${SITE_ORIGIN}/features/`,
-    title: 'VEYRA Browser Features – Smart Tools, Downloads & Passkeys',
+    title: 'Planned Features – VEYRA Browser for Android',
     description:
-      'Explore VEYRA Browser features for Android: website favicon support, recently visited sites, smart download manager, real-time progress, passkeys, and privacy roadmap.',
+      'Review all 13 planned features for VEYRA Browser on Android: modern interface, tabs, private browsing, favicons, content blocking, download manager, and passkeys.',
     robots: 'index, follow',
     ogType: 'website',
-    ogTitle: 'VEYRA Browser Features – Smart Tools, Downloads & Passkeys',
+    ogTitle: 'Planned Features – VEYRA Browser for Android',
     ogDescription:
-      'Explore all VEYRA Browser capabilities for Android, including modern browsing tools, smart download management, passkey support, and transparent roadmap status.',
+      'Transparent catalog of all 13 planned VEYRA Browser features synchronized with docs/FEATURES.md in the official Android repository.',
     ogImage: OG_IMAGE_URL,
-    ogImageAlt: 'VEYRA Browser Features for Android by Aura Community ACT',
+    ogImageAlt: 'VEYRA Browser Planned Features for Android',
     breadcrumbName: 'Features',
     sourceFile: 'src/pages/FeaturesPage.tsx',
-    prerenderHeading: 'Built for Modern Android Browsing',
+    prerenderHeading: 'Planned Features for VEYRA Browser',
     prerenderSummary:
-      'Explore every capability engineered into VEYRA Browser—from favicon-rich shortcuts and real-time Android download management to Passkey sign-ins and our transparent development roadmap.',
+      'All 13 planned capabilities synchronized directly with docs/FEATURES.md in VEYRA-Browser-Android. Every browser feature is transparently labeled Planned until implemented and verified in Android source code.',
     prerenderHighlights: [
-      'Modern Browsing Experience, Website Favicon Support, Recently Visited Websites, and Fast Browsing Experience.',
-      'Smart Download Manager, Real-time Download Progress, Android Download Notifications, and APK & File Installation Support.',
-      'Passkey Support, Privacy and Security controls, plus Ad Blocking listed transparently on the development roadmap.',
+      'Browser experience: modern interface, search & address bar, home page shortcuts, real website favicons, and recently visited websites.',
+      'Tabs & privacy: multiple tabs, private browsing isolation, bookmarks & history, and user-controlled content blocking.',
+      'Downloads & credentials: download manager, Android progress notifications, safe APK hand-off, and WebAuthn/passkey support.',
     ],
   },
   privacy: {
     route: 'privacy',
     path: '/privacy/',
     canonicalUrl: `${SITE_ORIGIN}/privacy/`,
-    title: 'Privacy & Security – VEYRA Browser by Aura Community ACT',
+    title: 'Privacy & Security Architecture – VEYRA Browser',
     description:
-      'Learn how VEYRA Browser handles private browsing, encrypted HTTPS connections, Android Private DNS compatibility, data transparency, and the native ad-blocking roadmap.',
+      'Read VEYRA Browser privacy principles, user-controlled Android permissions, safe download and APK handling, and passkey security architecture.',
     robots: 'index, follow',
     ogType: 'website',
-    ogTitle: 'Privacy & Security – VEYRA Browser by Aura Community ACT',
+    ogTitle: 'Privacy & Security Architecture – VEYRA Browser',
     ogDescription:
-      'Clear privacy controls and honest security boundaries in VEYRA Browser: private sessions, HTTPS visibility, Private DNS compatibility, and transparent data practices.',
+      'Transparent privacy principles and threat-aware Android security architecture synchronized with PRIVACY_POLICY.md and SECURITY.md.',
     ogImage: OG_IMAGE_URL,
-    ogImageAlt: 'VEYRA Browser Privacy and Security Architecture',
-    breadcrumbName: 'Privacy & Security',
+    ogImageAlt: 'VEYRA Browser Privacy and Security Principles',
+    breadcrumbName: 'Privacy',
     sourceFile: 'src/pages/PrivacyPage.tsx',
-    prerenderHeading: 'Clear Privacy Controls & Honest Security Boundaries',
+    prerenderHeading: 'Privacy Principles & Security Architecture',
     prerenderSummary:
-      'Transparent overview of private browsing, secure HTTPS website connections, Android Private DNS information, user privacy, data transparency, and the ad-blocking roadmap in VEYRA Browser.',
+      'Synchronized with PRIVACY_POLICY.md, SECURITY.md, and docs/SECURITY_ARCHITECTURE.md: request only needed permissions, never silently change Android Private DNS, never bypass APK confirmation, and never store passkey private keys.',
     prerenderHighlights: [
-      'Private browsing sessions avoid retaining local history, cookies, and form entries once closed.',
-      'Encrypted HTTPS connection visibility and compatibility with Android system Private DNS (DNS-over-TLS).',
-      'Honest security boundary: VEYRA Browser does not include a VPN service and does not guarantee complete online anonymity.',
+      'Privacy principles: private browsing does not hide activity from destination websites, ISPs, or network operators.',
+      'User-controlled permissions: camera, microphone, location, notifications, and file access requested only when needed.',
+      'Safe downloads & passkeys: scoped storage, Android Package Installer hand-off, and Android Credential Manager integration.',
     ],
   },
-  download: {
-    route: 'download',
-    path: '/download/',
-    canonicalUrl: `${SITE_ORIGIN}/download/`,
-    title: 'Download VEYRA Browser for Android – V1.0 & Release Notes',
+  technology: {
+    route: 'technology',
+    path: '/technology/',
+    canonicalUrl: `${SITE_ORIGIN}/technology/`,
+    title: 'Planned Android Technology Stack – VEYRA Browser',
     description:
-      'Check VEYRA Browser V1.0 Android APK release status, package size details, release timeline, and official update history from Aura Community ACT.',
+      'Explore the planned Android architecture for VEYRA Browser: Kotlin, Jetpack Compose, Material 3, Mozilla GeckoView, Room, DataStore, and Android Credential Manager.',
     robots: 'index, follow',
     ogType: 'website',
-    ogTitle: 'Download VEYRA Browser for Android – V1.0 & Release Notes',
+    ogTitle: 'Planned Android Technology Stack – VEYRA Browser',
     ogDescription:
-      'Official Android distribution center for VEYRA Browser by Aura Community ACT—version V1.0 details, update history, and APK verification information.',
+      'Modular Android browser architecture planned with Kotlin, Jetpack Compose, Mozilla GeckoView, Coroutines & Flow, Room, DataStore, and Credential Manager.',
     ogImage: OG_IMAGE_URL,
-    ogImageAlt: 'VEYRA Browser Download Center for Android',
-    breadcrumbName: 'Download',
-    sourceFile: 'src/pages/DownloadPage.tsx',
-    prerenderHeading: 'VEYRA Download Center',
+    ogImageAlt: 'VEYRA Browser Planned Technology Stack',
+    breadcrumbName: 'Technology',
+    sourceFile: 'src/pages/TechnologyPage.tsx',
+    prerenderHeading: 'Planned Android Technology Stack',
     prerenderSummary:
-      'Official Android distribution information for VEYRA Browser V1.0 by Aura Community ACT, including package details, Coming Soon release status, and update history.',
+      'Synchronized with README.md and docs/ARCHITECTURE.md in VEYRA-Browser-Android. Dependency versions, SDK levels, and JDK requirements will be pinned when the Android app module is added.',
     prerenderHighlights: [
-      'Platform: Android · Version: V1.0 · Estimated Size: 500 MB to 1 GB · Release Date: Coming Soon.',
-      'Minimum Android Version: No requirement.',
-      'Official signed APK download link and SHA-256 verification checksum publish here upon release.',
+      'UI & Language: Kotlin, Jetpack Compose, Material 3, and Kotlin Coroutines and Flow.',
+      'Engine & Storage: Mozilla GeckoView, Android Room Database, and Android DataStore.',
+      'Security & CI: Android Credential Manager (WebAuthn/passkeys) and GitHub Actions.',
+    ],
+  },
+  roadmap: {
+    route: 'roadmap',
+    path: '/roadmap/',
+    canonicalUrl: `${SITE_ORIGIN}/roadmap/`,
+    title: 'Development Roadmap – VEYRA Browser for Android',
+    description:
+      'Follow VEYRA Browser’s 5-phase Android roadmap synchronized with ROADMAP.md: Phase 0 foundation through Phase 4 quality and signed release.',
+    robots: 'index, follow',
+    ogType: 'website',
+    ogTitle: 'Development Roadmap – VEYRA Browser for Android',
+    ogDescription:
+      'Phase 0 to Phase 4 Android development roadmap synchronized directly with ROADMAP.md in AuraCommunityActOfficial/VEYRA-Browser-Android.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser 5-Phase Development Roadmap',
+    breadcrumbName: 'Roadmap',
+    sourceFile: 'src/pages/RoadmapPage.tsx',
+    prerenderHeading: 'VEYRA Browser Development Roadmap',
+    prerenderSummary:
+      'Five-phase development plan synchronized directly with ROADMAP.md. This roadmap describes intended work, not completed functionality.',
+    prerenderHighlights: [
+      'Phase 0 (In Development): Project foundation — repository and documentation scaffold implemented; Gradle wrapper and baseline CI planned.',
+      'Phase 1 & Phase 2 (Planned): Browser foundation with GeckoView & Compose, followed by private browsing isolation and content blocking.',
+      'Phase 3 & Phase 4 (Planned): Download queue, notifications, APK hand-off, WebAuthn/passkeys, testing, and signed release pipeline.',
     ],
   },
   about: {
@@ -133,23 +158,48 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
     canonicalUrl: `${SITE_ORIGIN}/about/`,
     title: 'About VEYRA Browser & FAQ – Aura Community ACT',
     description:
-      'Meet VEYRA Browser by Aura Community ACT. Read our mission, vision, development philosophy, future roadmap, and answers to frequently asked questions.',
+      'Learn about VEYRA Browser and Aura Community ACT, our honest engineering philosophy, repository documentation, and frequently asked questions.',
     robots: 'index, follow',
     ogType: 'website',
     ogTitle: 'About VEYRA Browser & FAQ – Aura Community ACT',
     ogDescription:
-      'Making everyday browsing smarter, simpler and more accessible. Learn about Aura Community ACT, the VEYRA roadmap, and frequently asked questions.',
+      'Official overview of VEYRA Browser and Aura Community ACT, including project status, licensing, documentation links, and FAQ.',
     ogImage: OG_IMAGE_URL,
     ogImageAlt: 'About VEYRA Browser and Aura Community ACT',
     breadcrumbName: 'About',
     sourceFile: 'src/pages/AboutPage.tsx',
-    prerenderHeading: 'Making everyday browsing smarter, simpler and more accessible.',
+    prerenderHeading: 'About VEYRA Browser & Aura Community ACT',
     prerenderSummary:
-      'VEYRA Browser is a modern Android web browsing project developed by Aura Community ACT, focused on practical everyday tools, transparent roadmap communication, and user-first design.',
+      'VEYRA Browser is an Android browser project by Aura Community ACT, focused on speed, privacy, security, and a seamless browsing experience.',
     prerenderHighlights: [
-      'Vision & Development Philosophy built around stability, clarity, and honest feature readiness.',
-      'Future Roadmap covering core Android browsing, planned native ad blocking, and ongoing refinements.',
-      'Frequently Asked Questions covering Android availability, APK downloads, Passkeys, Ad Blocking, and contacting Aura Community ACT.',
+      'Maintained by Aura Community ACT with transparent engineering documentation on GitHub.',
+      'Clear separation between completed Phase 0 documentation and planned Android browser implementation.',
+      'Frequently Asked Questions covering project status, technology stack, privacy principles, licensing, and security reporting.',
+    ],
+  },
+  download: {
+    route: 'download',
+    path: '/download/',
+    canonicalUrl: `${SITE_ORIGIN}/download/`,
+    title: 'Project Release Status – VEYRA Browser for Android',
+    description:
+      'Check VEYRA Browser Android development status and changelog. No release APK is published yet; follow progress and future verified releases on GitHub.',
+    robots: 'index, follow',
+    ogType: 'website',
+    ogTitle: 'Project Release Status – VEYRA Browser for Android',
+    ogDescription:
+      'Honest release status for VEYRA Browser on Android. Currently in Phase 0 documentation scaffold; verified APK builds will link to GitHub Releases once published.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Android Project Release Status',
+    breadcrumbName: 'Release Status',
+    sourceFile: 'src/pages/DownloadPage.tsx',
+    prerenderHeading: 'Android Release Status & Changelog',
+    prerenderSummary:
+      'VEYRA Browser is currently in Phase 0 (documentation and project-planning scaffold). No release APK is available yet; follow the official GitHub repository and development roadmap for upcoming builds.',
+    prerenderHighlights: [
+      'Current status: Documentation and collaboration scaffold available on GitHub; Android Gradle app module and signed APK not yet published.',
+      'No fabricated download buttons or unverified APK links.',
+      'Once a genuine Android build is published, this page will link directly to the verified GitHub Releases page.',
     ],
   },
   support: {
@@ -158,22 +208,22 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
     canonicalUrl: `${SITE_ORIGIN}/support/`,
     title: 'Contact & Support – VEYRA Browser | Aura Community ACT',
     description:
-      'Report a bug, submit a feature request, or send feedback about VEYRA Browser directly to the Aura Community ACT development team.',
+      'Prepare a bug report, propose a feature, review SECURITY.md guidelines, or connect with Aura Community ACT for VEYRA Browser.',
     robots: 'index, follow',
     ogType: 'website',
     ogTitle: 'Contact & Support – VEYRA Browser | Aura Community ACT',
     ogDescription:
-      'Reach the Aura Community ACT team with bug reports, feature proposals, and feedback for VEYRA Browser on Android.',
+      'Official support channels, GitHub documentation links, security policy reference, and local report formatter for VEYRA Browser.',
     ogImage: OG_IMAGE_URL,
     ogImageAlt: 'VEYRA Browser Contact and Support by Aura Community ACT',
     breadcrumbName: 'Support',
     sourceFile: 'src/pages/SupportPage.tsx',
-    prerenderHeading: 'Reach the VEYRA Development Team',
+    prerenderHeading: 'Reach the VEYRA Project Team',
     prerenderSummary:
-      'Report a bug, propose a feature, or share general feedback for VEYRA Browser with Aura Community ACT.',
+      'Prepare a structured bug report, feature proposal, or feedback for Aura Community ACT, or consult CONTRIBUTING.md and SECURITY.md in the official GitHub repository.',
     prerenderHighlights: [
-      'Validated Bug Report, Feature Request, and General Feedback forms.',
-      'Official web properties: veyra.auracommunityact.me and auracommunityact.me.',
+      'Validated Bug Report, Feature Proposal, and General Feedback formatter.',
+      'Official GitHub repository links for README, ROADMAP, CONTRIBUTING, and SECURITY.',
     ],
   },
 };
@@ -181,7 +231,7 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
 export const NOT_FOUND_SEO = {
   title: 'Page Not Found (404) – VEYRA Browser',
   description:
-    'The page you requested could not be found on the official VEYRA Browser website. Return to the homepage or explore VEYRA Browser features and documentation.',
+    'The page you requested could not be found on the official VEYRA Browser website. Return to the homepage or explore VEYRA Browser documentation.',
   robots: 'noindex, follow',
   ogImage: OG_IMAGE_URL,
   ogImageAlt: 'VEYRA Browser by Aura Community ACT',
@@ -191,8 +241,10 @@ export const PUBLIC_ROUTES: PageRoute[] = [
   'home',
   'features',
   'privacy',
-  'download',
+  'technology',
+  'roadmap',
   'about',
+  'download',
   'support',
 ];
 
@@ -211,10 +263,14 @@ export function resolveRouteFromPathname(pathname: string): PageRoute | 'not-fou
       return 'features';
     case '/privacy':
       return 'privacy';
-    case '/download':
-      return 'download';
+    case '/technology':
+      return 'technology';
+    case '/roadmap':
+      return 'roadmap';
     case '/about':
       return 'about';
+    case '/download':
+      return 'download';
     case '/support':
       return 'support';
     default:
@@ -228,8 +284,10 @@ export function resolveLegacyHashRoute(hash: string): PageRoute | null {
     raw === 'home' ||
     raw === 'features' ||
     raw === 'privacy' ||
-    raw === 'download' ||
+    raw === 'technology' ||
+    raw === 'roadmap' ||
     raw === 'about' ||
+    raw === 'download' ||
     raw === 'support'
   ) {
     return raw;
@@ -239,7 +297,7 @@ export function resolveLegacyHashRoute(hash: string): PageRoute | null {
 
 /**
  * Builds valid, truthful Schema.org JSON-LD structured data per route.
- * Strictly avoids invented prices, ratings, reviews, awards, addresses, or social profiles.
+ * Strictly avoids unverified softwareVersion numbers, prices, ratings, or fake reviews.
  */
 export function buildStructuredDataForRoute(route: PageRoute): Record<string, unknown> {
   const meta = ROUTE_SEO[route];
@@ -249,6 +307,7 @@ export function buildStructuredDataForRoute(route: PageRoute): Record<string, un
     '@id': `${SITE_ORIGIN}/#organization`,
     name: BRAND_CONFIG.developer,
     url: 'https://auracommunityact.me/',
+    sameAs: [REPOSITORY_CONFIG.organizationUrl],
     logo: {
       '@type': 'ImageObject',
       url: LOGO_IMAGE_URL,
@@ -269,16 +328,21 @@ export function buildStructuredDataForRoute(route: PageRoute): Record<string, un
   };
 
   const softwareAppNode = {
-    '@type': 'SoftwareApplication',
+    '@type': 'SoftwareSourceCode',
     '@id': `${SITE_ORIGIN}/#software`,
     name: BRAND_CONFIG.name,
-    applicationCategory: 'BrowserApplication',
-    operatingSystem: BRAND_CONFIG.platform,
-    softwareVersion: 'V1.0',
-    url: `${SITE_ORIGIN}/`,
+    targetProduct: {
+      '@type': 'SoftwareApplication',
+      name: BRAND_CONFIG.name,
+      applicationCategory: 'BrowserApplication',
+      operatingSystem: BRAND_CONFIG.platform,
+    },
+    programmingLanguage: 'Kotlin',
     codeRepository: REPOSITORY_CONFIG.url,
-    description: ROUTE_SEO.home.description,
+    url: `${SITE_ORIGIN}/`,
+    description: BRAND_CONFIG.description,
     image: OG_IMAGE_URL,
+    license: REPOSITORY_CONFIG.links.license,
     author: {
       '@id': `${SITE_ORIGIN}/#organization`,
     },
@@ -287,7 +351,8 @@ export function buildStructuredDataForRoute(route: PageRoute): Record<string, un
     },
   };
 
-  const webPageType = route === 'support' ? 'ContactPage' : route === 'about' ? 'AboutPage' : 'WebPage';
+  const webPageType =
+    route === 'support' ? 'ContactPage' : route === 'about' ? 'AboutPage' : 'WebPage';
 
   const webPageNode: Record<string, unknown> = {
     '@type': webPageType,
@@ -305,7 +370,13 @@ export function buildStructuredDataForRoute(route: PageRoute): Record<string, un
 
   const graph: Record<string, unknown>[] = [organizationNode, websiteNode, webPageNode];
 
-  if (route === 'home' || route === 'download' || route === 'features') {
+  if (
+    route === 'home' ||
+    route === 'download' ||
+    route === 'features' ||
+    route === 'technology' ||
+    route === 'roadmap'
+  ) {
     graph.push(softwareAppNode);
   }
 
