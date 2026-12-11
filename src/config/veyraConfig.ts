@@ -81,19 +81,25 @@ export interface PrivacyPrinciple {
 export interface ReleaseConfig {
   /** Current verified repository milestone */
   projectStage: string;
-  /** Verified GitHub Releases URL — keep null until an actual signed Android APK release is published */
-  verifiedGithubReleaseUrl: string | null;
-  /** Published release tag (e.g. "v0.1.0-alpha") — keep null until published */
-  currentVersion: string | null;
-  /** Verified APK file size — keep null until a genuine release APK exists */
-  fileSize: string | null;
-  /** Published release date — keep null until published */
-  releaseDate: string | null;
-  /** Pinned minimum Android API/version — keep null until the Android Gradle module pins minSdk */
+  /** Exact official GitHub APK download URL */
+  apkDownloadUrl: string;
+  /** Exact official GitHub Release tag / release notes URL */
+  verifiedGithubReleaseUrl: string;
+  /** Official APK filename */
+  apkFileName: string;
+  /** Published release tag (e.g. "v1.0.0") */
+  currentVersion: string;
+  /** Verified APK file size from GitHub Releases */
+  fileSize: string;
+  /** Published release date from GitHub Releases */
+  releaseDate: string;
+  /** Optional minimum Android API/version */
   minAndroidVersion: string | null;
-  /** SHA-256 checksum of published APK — keep null until a release APK exists */
+  /** Verified SHA-256 checksum from GitHub Releases */
   sha256Checksum: string | null;
-  /** Honest status summary synced with README.md and CHANGELOG.md */
+  /** Companion SHA256SUMS.txt URL on GitHub Releases */
+  sha256AssetUrl: string | null;
+  /** Honest status summary synced with official GitHub Release */
   statusNotes: string[];
 }
 
@@ -163,27 +169,31 @@ export const REPOSITORY_CONFIG = {
     docs: `${REPO_BASE_URL}/tree/main/docs`,
     issues: `${REPO_BASE_URL}/issues`,
     releases: `${REPO_BASE_URL}/releases`,
+    releasesApi: 'https://api.github.com/repos/AuraCommunityActOfficial/VEYRA-Browser-Android/releases',
   },
 } as const;
 
 /**
- * OFFICIAL RELEASE STATUS
- * Per README.md and CHANGELOG.md in VEYRA-Browser-Android:
- * The repository currently contains project documentation and collaboration templates.
- * A functioning Android application, Gradle wrapper, and release APK are not yet included.
+ * OFFICIAL RELEASE CONFIGURATION
+ * Synchronized with the published GitHub Release v1.0.0 on AuraCommunityActOfficial/VEYRA-Browser-Android.
  */
 export const RELEASE_CONFIG: ReleaseConfig = {
-  projectStage: 'Phase 0 — Documentation & Project-Planning Scaffold',
-  verifiedGithubReleaseUrl: null,
-  currentVersion: null,
-  fileSize: null,
-  releaseDate: null,
+  projectStage: 'v1.0.0 — Official GitHub Release',
+  apkDownloadUrl:
+    'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/download/v1.0.0/VEYRA-Browser-v1.0.0-release.apk',
+  verifiedGithubReleaseUrl:
+    'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/tag/v1.0.0',
+  apkFileName: 'VEYRA-Browser-v1.0.0-release.apk',
+  currentVersion: 'v1.0.0',
+  fileSize: '518.16 MB',
+  releaseDate: 'Dec 11, 2026',
   minAndroidVersion: null,
-  sha256Checksum: null,
+  sha256Checksum: 'cae62a1b75efeda8300ea6aece3649c8539a9647a78d0eabe2a33783835bae3b',
+  sha256AssetUrl:
+    'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/download/v1.0.0/SHA256SUMS.txt',
   statusNotes: [
-    'The official Android repository currently contains architecture, feature, security, and build-planning documentation along with GitHub collaboration templates.',
-    'A functioning Android application, Gradle wrapper, and signed release APK are not yet published.',
-    'Once a genuine Android build is published by Aura Community ACT, this page will link directly to the verified GitHub Releases page.',
+    'Official v1.0.0 Android APK published via GitHub Releases on AuraCommunityActOfficial/VEYRA-Browser-Android.',
+    'Review the v1.0.0 release notes and SHA-256 verification digest before installing on Android.',
   ],
 };
 

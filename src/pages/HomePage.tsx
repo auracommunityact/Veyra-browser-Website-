@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ArrowRight,
+  Download,
   ShieldCheck,
   ExternalLink,
   Code2,
@@ -11,7 +12,6 @@ import {
   CheckCircle2,
   Circle,
   BookOpen,
-  Milestone,
   Lock,
 } from 'lucide-react';
 import {
@@ -29,6 +29,7 @@ import { FeatureCard } from '../components/FeatureCard';
 import { RouteLink } from '../components/RouteLink';
 import { GitHubIcon } from '../components/GitHubIcon';
 import { StatusText } from '../components/StatusText';
+import { AndroidReleaseSection } from '../components/AndroidReleaseSection';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -101,49 +102,50 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             {BRAND_CONFIG.description}
           </p>
 
-          {/* Honest Android Project Status Line (No fake APK download claim) */}
+          {/* Official Release Status Line */}
           <p className="text-xs sm:text-sm font-mono text-[#A5A9BC] max-w-2xl">
-            <span className="text-[#60A5FA]">In Development</span>
+            <span className="text-[#38E8FF]">v1.0.0</span>
             <span aria-hidden="true" className="mx-2 text-white/30">
               ·
             </span>
-            <span>Phase 0 documentation &amp; planning scaffold</span>
+            <span className="text-white">Android</span>
             <span aria-hidden="true" className="mx-2 text-white/30">
               ·
             </span>
-            <span>No release APK published yet</span>
+            <span>Official APK · GitHub Releases</span>
           </p>
 
           {/* Hero Primary & Secondary Actions */}
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
-            <RouteLink
-              to="features"
-              onNavigate={onNavigate}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.28)] transition-all active:scale-[0.99] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+            <a
+              href={RELEASE_CONFIG.apkDownloadUrl}
+              rel="noopener noreferrer"
+              className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.32)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
             >
-              <span>Explore Features</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </RouteLink>
+              <Download className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-y-0.5" />
+              <span>Download for Android</span>
+            </a>
+
+            <a
+              href={RELEASE_CONFIG.verifiedGithubReleaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#10121D]/90 border border-white/15 hover:border-[#38E8FF]/50 hover:bg-[#141728] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+            >
+              <span>View Release Notes</span>
+              <ExternalLink className="w-4 h-4 text-[#38E8FF] shrink-0" />
+            </a>
 
             <a
               href={REPOSITORY_CONFIG.links.repository}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="View VEYRA Browser Android repository on GitHub (opens in a new tab)"
-              className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+              className="group inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
             >
               <GitHubIcon className="w-4 h-4 text-white shrink-0 transition-transform duration-150 group-hover:scale-105" />
               <span>View on GitHub</span>
             </a>
-
-            <RouteLink
-              to="roadmap"
-              onNavigate={onNavigate}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#10121D]/90 border border-white/15 hover:border-[#38E8FF]/50 hover:bg-[#141728] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
-            >
-              <Milestone className="w-4 h-4 text-[#38E8FF] shrink-0" />
-              <span>Roadmap</span>
-            </RouteLink>
           </div>
         </div>
       </section>
@@ -171,16 +173,15 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
             <div className="lg:col-span-5 veyra-glass-card rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-mono text-[#A5A9BC]">Current Stage</span>
-                <StatusText status="In Development" />
+                <span className="text-xs font-mono text-[#A5A9BC]">Latest Release</span>
+                <StatusText status="Available" />
               </div>
               <h3 className="font-display text-lg font-semibold text-white">
                 {RELEASE_CONFIG.projectStage}
               </h3>
               <p className="text-xs sm:text-sm text-[#A5A9BC] leading-relaxed">
-                The Android repository currently publishes documentation and GitHub collaboration
-                templates. A functioning Android app, Gradle wrapper, and release APK are not yet
-                included.
+                VEYRA Browser {RELEASE_CONFIG.currentVersion} for Android is published via official
+                GitHub Releases with release notes and SHA-256 verification.
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
                 <RouteLink
@@ -196,7 +197,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   onNavigate={onNavigate}
                   className="inline-flex items-center gap-1.5 text-[#A5A9BC] hover:text-white transition-colors"
                 >
-                  <span>Release Status</span>
+                  <span>Download Details</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </RouteLink>
               </div>
@@ -555,53 +556,41 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 8. Release Status Banner (No Fake APK Download Button) */}
+      {/* 8. Live GitHub Releases Android Download Section */}
       <section
-        aria-label="Android Release Status"
+        id="android-download"
+        aria-labelledby="android-download-heading"
         className="relative border-t border-white/[0.07] bg-gradient-to-b from-[#0A0C15] to-[#080910]"
       >
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <StatusText status="In Development" prefix="Android Release Status" />
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Follow Development Until the First Verified Release
-            </h2>
-            <p className="text-sm sm:text-base text-[#A5A9BC]">
-              No release APK is published yet. Track milestones on the official roadmap or follow
-              repository updates on GitHub until a verified Android build ships.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {RELEASE_CONFIG.verifiedGithubReleaseUrl ? (
-              <a
-                href={RELEASE_CONFIG.verifiedGithubReleaseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 transition-all whitespace-nowrap"
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-mono text-[#38E8FF]">
+                Official GitHub Releases · Android Download
+              </p>
+              <h2
+                id="android-download-heading"
+                className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight"
               >
-                <GitHubIcon className="w-4 h-4 shrink-0" />
-                <span>Verified GitHub Release</span>
-              </a>
-            ) : (
-              <a
-                href={REPOSITORY_CONFIG.links.repository}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#161B22] hover:bg-[#21262D] border border-white/15 hover:border-[#38E8FF]/50 transition-all whitespace-nowrap"
-              >
-                <GitHubIcon className="w-4 h-4 shrink-0" />
-                <span>View on GitHub</span>
-              </a>
-            )}
+                Android Releases &amp; Verification
+              </h2>
+              <p className="text-sm sm:text-base text-[#A5A9BC]">
+                Live release status synchronized directly with the official{' '}
+                <span className="font-mono text-white">{REPOSITORY_CONFIG.name}</span> GitHub
+                Releases API.
+              </p>
+            </div>
             <RouteLink
-              to="roadmap"
+              to="download"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl text-sm font-medium text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/45 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#38E8FF] hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
-              <span>View Roadmap</span>
-              <ArrowRight className="w-4 h-4 text-[#38E8FF]" />
+              <span>Full release &amp; verification details</span>
+              <ArrowRight className="w-4 h-4" />
             </RouteLink>
           </div>
+
+          <AndroidReleaseSection onNavigate={onNavigate} showFullDetails={false} />
         </div>
       </section>
     </div>
