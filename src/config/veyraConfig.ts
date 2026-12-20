@@ -173,6 +173,18 @@ export const REPOSITORY_CONFIG = {
   },
 } as const;
 
+export const SPONSOR_CONFIG = {
+  title: 'Support VEYRA Development',
+  description:
+    'Help us build a faster, smarter and more private browsing experience. Your support helps VEYRA Browser grow, improve and reach more users.',
+  githubRepositoryUrl: REPO_BASE_URL,
+  razorpayUrl: 'https://rzp.io/rzp/Veyra-browser',
+  primaryButtonLabel: '❤️ Sponsor VEYRA',
+  secondaryButtonLabel: 'Support via Razorpay',
+  githubSponsorGuidance:
+    'Open the official GitHub repository and use the Sponsor button in the repository header to view funding options.',
+} as const;
+
 /**
  * OFFICIAL RELEASE CONFIGURATION
  * Synchronized with the published GitHub Release v1.0.0 on AuraCommunityActOfficial/VEYRA-Browser-Android.

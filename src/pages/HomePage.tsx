@@ -30,6 +30,7 @@ import { RouteLink } from '../components/RouteLink';
 import { GitHubIcon } from '../components/GitHubIcon';
 import { StatusText } from '../components/StatusText';
 import { AndroidReleaseSection } from '../components/AndroidReleaseSection';
+import { SponsorSection } from '../components/SponsorSection';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -556,7 +557,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 8. Live GitHub Releases Android Download Section */}
+      {/* 8. Support VEYRA Development / Sponsor Section */}
+      <SponsorSection />
+
+      {/* 9. Live GitHub Releases Android Download Section */}
       <section
         id="android-download"
         aria-labelledby="android-download-heading"

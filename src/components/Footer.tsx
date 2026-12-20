@@ -1,9 +1,10 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Heart } from 'lucide-react';
 import {
   BRAND_CONFIG,
   FOOTER_NAV_ITEMS,
   REPOSITORY_CONFIG,
+  SPONSOR_CONFIG,
   SUPPORT_CONFIG,
   type PageRoute,
 } from '../config/veyraConfig';
@@ -163,6 +164,16 @@ export const Footer: React.FC<FooterProps> = ({
               >
                 <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>{REPOSITORY_CONFIG.name}</span>
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+              <a
+                href={SPONSOR_CONFIG.razorpayUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#38E8FF] hover:text-white transition-colors w-fit pt-0.5 focus-visible:outline-none focus-visible:underline"
+              >
+                <Heart className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Sponsor VEYRA</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
             </div>
