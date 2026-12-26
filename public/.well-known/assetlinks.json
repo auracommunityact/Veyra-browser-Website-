@@ -6,7 +6,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.veyra.aurastudio",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": [
+        "20:D1:4A:97:C6:03:8D:1F:64:F1:09:1C:8D:B5:C3:DE:A3:43:95:E6:6B:D5:E1:5F:AB:68:30:33:C0:48:BA:71"
+      ]
     }
   }
 ]
