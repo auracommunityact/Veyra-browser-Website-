@@ -107,6 +107,12 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return null;
       }
+      if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Your browser blocked the Google sign-in popup. Allow popups for this site or open this page in Chrome/your default browser and try again.'
+        );
+        return null;
+      }
       const message =
         error instanceof Error ? error.message : 'Unable to complete Google Sign-In.';
       setAuthError(message);
@@ -132,6 +138,12 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? String((error as { code: unknown }).code)
           : '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return null;
+      }
+      if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'Your browser blocked the Google re-authentication popup. Allow popups for this site or open this page in Chrome/your default browser and try again.'
+        );
         return null;
       }
       const message =
