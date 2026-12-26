@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile stored per Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address from Google Sign-In.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "SupportSubmission": {
+      "title": "SupportSubmission",
+      "description": "Bug report, feature request, or feedback submitted through the VEYRA Support page.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who submitted this report.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Category of support submission.",
+          "enum": ["bug", "feature", "feedback"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Submitter name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email address for this submission (PII, isolated to owner/admin).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "subject": {
+          "type": "string",
+          "description": "Concise summary or title.",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "deviceInfo": {
+          "type": "string",
+          "description": "Optional Android device and OS version (required for bug reports).",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "description": "Full details of the bug report, feature request, or feedback.",
+          "minLength": 15,
+          "maxLength": 4000
+        },
+        "status": {
+          "type": "string",
+          "description": "Review status managed by project admins.",
+          "enum": ["open", "in_review", "resolved", "closed"]
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Optional response or triage note written by an admin.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "name",
+        "email",
+        "subject",
+        "deviceInfo",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Server-managed allowlist document marking a Firebase UID as an administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Admin user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to the owner or an admin."
+    },
+    "/supportSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/SupportSubmission" },
+      "description": "Support bug reports, feature requests, and feedback owned by the submitting user."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Read-only admin registry managed strictly outside client SDKs."
+    }
+  }
+}

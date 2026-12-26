@@ -6,7 +6,8 @@ export type PageRoute =
   | 'roadmap'
   | 'about'
   | 'download'
-  | 'support';
+  | 'support'
+  | 'delete-account';
 
 /**
  * Authoritative status taxonomy synchronized with the official
@@ -629,6 +630,31 @@ export const SUPPORT_CONFIG: SupportConfig = {
   developerWebsite: 'https://auracommunityact.me',
   productWebsite: 'https://veyra.auracommunityact.me',
 };
+
+/**
+ * Account deletion endpoint configuration.
+ * Set VITE_ACCOUNT_DELETION_ENDPOINT to the deployed HTTPS backend URL
+ * (for example, a verified Cloud Function or Cloud Run endpoint) that validates
+ * the Firebase ID token server-side, cleans up Firestore/Storage user data, and
+ * deletes the Firebase Authentication account only after cleanup succeeds.
+ * Keep null/empty until that real backend endpoint is deployed.
+ */
+const rawDeletionEndpoint =
+  typeof import.meta !== 'undefined' &&
+  import.meta.env &&
+  typeof import.meta.env.VITE_ACCOUNT_DELETION_ENDPOINT === 'string'
+    ? import.meta.env.VITE_ACCOUNT_DELETION_ENDPOINT.trim()
+    : '';
+
+export const ACCOUNT_DELETION_CONFIG = {
+  endpoint: rawDeletionEndpoint.length > 0 ? rawDeletionEndpoint : null,
+  routePath: '/delete-account/',
+  supportContactUrl: 'https://auracommunityact.me',
+  securityPolicyUrl: `${REPO_BASE_URL}/blob/main/SECURITY.md`,
+  privacyPolicyUrl: `${REPO_BASE_URL}/blob/main/PRIVACY_POLICY.md`,
+  retentionSummary:
+    'No separate backup archive of deleted user profiles or support messages is kept by this website after deletion completes. Minimal non-identifying server logs or legally required records (such as security/audit logs or payment receipts handled externally by Razorpay/GitHub if you chose to sponsor) may be retained strictly as required by law or those third-party providers.',
+} as const;
 
 /**
  * Primary top navigation bar links (Task 5.1):

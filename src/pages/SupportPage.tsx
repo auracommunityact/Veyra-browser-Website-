@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bug,
   Lightbulb,
   MessageSquare,
-  AlertTriangle,
   Copy,
   Check,
-  Mail,
   ExternalLink,
   CheckCircle2,
   Send,
+  LogIn,
+  LogOut,
+  Trash2,
+  RefreshCw,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   BRAND_CONFIG,
@@ -17,6 +20,21 @@ import {
   SUPPORT_CONFIG,
   type PageRoute,
 } from '../config/veyraConfig';
+import {
+  BLUEPRINT_LIMITS,
+  BLUEPRINT_PATTERNS,
+  SUBMISSION_STATUSES,
+  type SubmissionStatus,
+  type SubmissionType,
+} from '../config/firebaseSchema';
+import { useFirebase } from '../context/FirebaseContext';
+import {
+  createSupportSubmission,
+  deleteSupportSubmission,
+  listSupportSubmissions,
+  updateSubmissionTriage,
+  type SupportSubmissionRecord,
+} from '../services/supportSubmissions';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GitHubIcon } from '../components/GitHubIcon';
 
@@ -24,7 +42,7 @@ interface SupportPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-type FormTab = 'bug' | 'feature' | 'feedback';
+type FormTab = SubmissionType;
 
 interface FormValues {
   name: string;
@@ -50,18 +68,80 @@ const INITIAL_VALUES: FormValues = {
   message: '',
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STATUS_LABELS: Record<SubmissionStatus, string> = {
+  open: 'Open',
+  in_review: 'In Review',
+  resolved: 'Resolved',
+  closed: 'Closed',
+};
+
+const TYPE_LABELS: Record<SubmissionType, string> = {
+  bug: 'Bug Report',
+  feature: 'Feature Request',
+  feedback: 'Feedback',
+};
+
+function formatTimestamp(ms: number): string {
+  if (!ms) return 'Just now';
+  return new Date(ms).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
+  const { user, authReady, authError, isSigningIn, isAdmin, signInWithGoogle, signOutUser } =
+    useFirebase();
+
   const [activeTab, setActiveTab] = useState<FormTab>('bug');
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitState, setSubmitState] = useState<
-    'idle' | 'submitting' | 'not_configured' | 'sent' | 'error'
-  >('idle');
+  const [submitState, setSubmitState] = useState<'idle' | 'submitting' | 'sent' | 'error'>('idle');
   const [submitMessage, setSubmitMessage] = useState('');
   const [formattedPayload, setFormattedPayload] = useState('');
   const [copiedReport, setCopiedReport] = useState(false);
+
+  const [submissions, setSubmissions] = useState<SupportSubmissionRecord[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+  const [triageDrafts, setTriageDrafts] = useState<
+    Record<string, { status: SubmissionStatus; adminNote: string; saving?: boolean }>
+  >({});
+
+  // Pre-fill verified Google account name/email if empty
+  useEffect(() => {
+    if (user) {
+      setValues((prev) => ({
+        ...prev,
+        name: prev.name || (user.displayName || '').slice(0, BLUEPRINT_LIMITS.name.max),
+        email: prev.email || (user.email || '').slice(0, BLUEPRINT_LIMITS.email.max),
+      }));
+    }
+  }, [user]);
+
+  const loadSubmissions = useCallback(async () => {
+    if (!authReady || !user || !user.emailVerified) {
+      setSubmissions([]);
+      return;
+    }
+    setLoadingList(true);
+    setListError(null);
+    try {
+      const records = await listSupportSubmissions(user.uid, isAdmin);
+      setSubmissions(records);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to load submitted reports right now.';
+      setListError(message.includes('permission') ? 'Access denied by database rules.' : message);
+    } finally {
+      setLoadingList(false);
+    }
+  }, [authReady, user, isAdmin]);
+
+  useEffect(() => {
+    void loadSubmissions();
+  }, [loadSubmissions]);
 
   const handleTabSwitch = (nextTab: FormTab) => {
     setActiveTab(nextTab);
@@ -82,25 +162,41 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
-    if (values.name.trim().length < 2) {
-      next.name = 'Please enter your name (at least 2 characters).';
+    const name = values.name.trim();
+    const email = values.email.trim();
+    const subject = values.subject.trim();
+    const deviceInfo = values.deviceInfo.trim();
+    const message = values.message.trim();
+
+    if (name.length < BLUEPRINT_LIMITS.name.min || name.length > BLUEPRINT_LIMITS.name.max) {
+      next.name = `Please enter your name (${BLUEPRINT_LIMITS.name.min}–${BLUEPRINT_LIMITS.name.max} characters).`;
     }
-    if (!EMAIL_PATTERN.test(values.email.trim())) {
+    if (!BLUEPRINT_PATTERNS.email.test(email) || email.length > BLUEPRINT_LIMITS.email.max) {
       next.email = 'Please enter a valid email address.';
     }
-    if (values.subject.trim().length < 4) {
+    if (
+      subject.length < BLUEPRINT_LIMITS.subject.min ||
+      subject.length > BLUEPRINT_LIMITS.subject.max
+    ) {
       next.subject =
         activeTab === 'bug'
-          ? 'Please enter a concise bug summary (at least 4 characters).'
+          ? `Please enter a bug summary (${BLUEPRINT_LIMITS.subject.min}–${BLUEPRINT_LIMITS.subject.max} characters).`
           : activeTab === 'feature'
-            ? 'Please enter a feature title (at least 4 characters).'
-            : 'Please enter a feedback topic (at least 4 characters).';
+            ? `Please enter a feature title (${BLUEPRINT_LIMITS.subject.min}–${BLUEPRINT_LIMITS.subject.max} characters).`
+            : `Please enter a feedback topic (${BLUEPRINT_LIMITS.subject.min}–${BLUEPRINT_LIMITS.subject.max} characters).`;
     }
-    if (activeTab === 'bug' && values.deviceInfo.trim().length < 3) {
+    if (
+      activeTab === 'bug' &&
+      (deviceInfo.length < BLUEPRINT_LIMITS.deviceInfo.bugMin ||
+        deviceInfo.length > BLUEPRINT_LIMITS.deviceInfo.max)
+    ) {
       next.deviceInfo = 'Please include your Android version and device model.';
     }
-    if (values.message.trim().length < 15) {
-      next.message = 'Please provide at least 15 characters of detail so the team can review it.';
+    if (
+      message.length < BLUEPRINT_LIMITS.message.min ||
+      message.length > BLUEPRINT_LIMITS.message.max
+    ) {
+      next.message = `Please provide ${BLUEPRINT_LIMITS.message.min}–${BLUEPRINT_LIMITS.message.max} characters of detail.`;
     }
     return next;
   };
@@ -135,35 +231,39 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
     const reportText = buildStructuredReport();
     setFormattedPayload(reportText);
 
-    // Honest check: Do NOT pretend submission succeeded if no backend endpoint is configured
-    if (!SUPPORT_CONFIG.submissionEndpoint) {
-      setSubmitState('not_configured');
+    if (!user || !user.emailVerified) {
+      setSubmitState('error');
       setSubmitMessage(
-        'Your input passed validation, but no live backend or email delivery endpoint is configured on this website yet. Nothing was transmitted automatically.'
+        'Sign in with a verified Google account to save directly to Firestore, or copy your formatted report below.'
       );
       return;
     }
 
     setSubmitState('submitting');
     try {
-      const response = await fetch(SUPPORT_CONFIG.submissionEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: activeTab,
-          ...values,
-        }),
+      await createSupportSubmission({
+        ownerId: user.uid,
+        type: activeTab,
+        name: values.name,
+        email: values.email,
+        subject: values.subject,
+        deviceInfo: values.deviceInfo,
+        message: values.message,
       });
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
       setSubmitState('sent');
-      setSubmitMessage('Your submission was delivered to the VEYRA support endpoint.');
-      setValues(INITIAL_VALUES);
-    } catch {
+      setSubmitMessage('Your submission was saved to the VEYRA database.');
+      setValues((prev) => ({
+        ...INITIAL_VALUES,
+        name: prev.name,
+        email: prev.email,
+      }));
+      await loadSubmissions();
+    } catch (error) {
       setSubmitState('error');
       setSubmitMessage(
-        'Unable to reach the configured support endpoint right now. You can copy your formatted report below.'
+        error instanceof Error && error.message.includes('Quota exceeded')
+          ? 'Daily database quota has been reached. Quota resets at midnight Pacific. You can copy your formatted report below.'
+          : 'Unable to save your submission right now. You can copy your formatted report below.'
       );
     }
   };
@@ -177,6 +277,40 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
     }
     setCopiedReport(true);
     window.setTimeout(() => setCopiedReport(false), 2000);
+  };
+
+  const handleDeleteSubmission = async (submissionId: string) => {
+    setListError(null);
+    try {
+      await deleteSupportSubmission(submissionId);
+      setSubmissions((prev) => prev.filter((item) => item.id !== submissionId));
+    } catch {
+      setListError('Unable to delete this submission.');
+    }
+  };
+
+  const handleSaveTriage = async (record: SupportSubmissionRecord) => {
+    const draft = triageDrafts[record.id];
+    if (!draft) return;
+    setTriageDrafts((prev) => ({ ...prev, [record.id]: { ...draft, saving: true } }));
+    setListError(null);
+    try {
+      await updateSubmissionTriage(record.id, draft.status, draft.adminNote);
+      setSubmissions((prev) =>
+        prev.map((item) =>
+          item.id === record.id
+            ? { ...item, status: draft.status, adminNote: draft.adminNote.trim() }
+            : item
+        )
+      );
+      setTriageDrafts((prev) => ({
+        ...prev,
+        [record.id]: { ...draft, saving: false },
+      }));
+    } catch {
+      setTriageDrafts((prev) => ({ ...prev, [record.id]: { ...draft, saving: false } }));
+      setListError('Unable to update submission status.');
+    }
   };
 
   const tabMeta: Record<
@@ -222,13 +356,68 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
         </h1>
         <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
           Report a bug, propose a feature, or share general feedback with {BRAND_CONFIG.developer}.
-          All forms validate inputs locally before formatting or sending.
+          Sign in with Google to submit directly and track your reports.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Contact Info Column */}
+        {/* Left Contact Info & Account Column */}
         <aside className="lg:col-span-4 space-y-5">
+          {/* Firebase Google Auth Card */}
+          <div className="veyra-glass-card rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#38E8FF] shrink-0" />
+              <h2 className="font-display text-lg font-semibold text-white">Direct Submission</h2>
+            </div>
+
+            {!authReady ? (
+              <p className="text-xs text-[#A5A9BC]">Checking sign-in status…</p>
+            ) : user ? (
+              <div className="space-y-3">
+                <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-3.5 space-y-1">
+                  <p className="text-sm font-medium text-white truncate">
+                    {user.displayName || 'Signed in'}
+                  </p>
+                  <p className="text-xs font-mono text-[#A5A9BC] truncate">{user.email}</p>
+                  {isAdmin && (
+                    <p className="text-[11px] font-mono text-[#38E8FF] pt-1">
+                      Project Admin Access
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void signOutUser()}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-[#A5A9BC] hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-[#A5A9BC] leading-relaxed">
+                  Sign in with Google to save reports directly to Firestore and view status updates.
+                  Without signing in, you can still validate and copy a formatted report.
+                </p>
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => void signInWithGoogle()}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0066CC] via-[#0077E6] to-[#00B4FF] hover:brightness-110 disabled:opacity-60 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>{isSigningIn ? 'Signing in…' : 'Sign in with Google'}</span>
+                </button>
+                {authError && (
+                  <p role="alert" className="text-xs text-rose-300">
+                    {authError}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="veyra-glass-card rounded-2xl p-6 space-y-4">
             <h2 className="font-display text-lg font-semibold text-white">Official Channels</h2>
             <p className="text-sm text-[#A5A9BC] leading-relaxed">
@@ -286,298 +475,409 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
               </a>
             </div>
           </div>
-
-          <div className="rounded-2xl bg-[#10121D] border border-white/10 p-6 space-y-2.5 text-xs text-[#A5A9BC]">
-            <p className="font-semibold text-white text-sm">Submission Delivery Status</p>
-            <p className="leading-relaxed">
-              {SUPPORT_CONFIG.submissionEndpoint ? (
-                <>
-                  Direct API submission is configured and active for this site.
-                </>
-              ) : (
-                <>
-                  Backend submission is currently{' '}
-                  <span className="font-mono text-[#C4B5FD]">not configured</span>. Validated forms
-                  will never pretend to submit; instead, you can copy a clean formatted report
-                  instantly.
-                </>
-              )}
-            </p>
-          </div>
         </aside>
 
-        {/* Right Interactive Validated Forms Column */}
-        <div className="lg:col-span-8 veyra-glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-          {/* Form Type Switcher */}
-          <div
-            role="tablist"
-            aria-label="Select support form type"
-            className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#080910] border border-white/[0.08]"
-          >
-            {(['bug', 'feature', 'feedback'] as const).map((tabKey) => {
-              const isSelected = activeTab === tabKey;
-              return (
-                <button
-                  key={tabKey}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => handleTabSwitch(tabKey)}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap ${
-                    isSelected
-                      ? 'bg-gradient-to-r from-[#7C3AED] to-[#0077E6] text-white shadow-sm'
-                      : 'text-[#A5A9BC] hover:text-white'
-                  }`}
-                >
-                  {tabMeta[tabKey].icon}
-                  <span className="truncate">{tabMeta[tabKey].label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Name */}
-              <div className="space-y-1.5">
-                <label htmlFor="support-name" className="block text-xs font-medium text-white">
-                  Your Name
-                </label>
-                <input
-                  id="support-name"
-                  type="text"
-                  value={values.name}
-                  onChange={(e) => handleFieldChange('name', e.target.value)}
-                  aria-invalid={Boolean(errors.name)}
-                  placeholder="Alex Rivera"
-                  className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
-                    errors.name
-                      ? 'border-rose-400/80'
-                      : 'border-white/12 focus:border-[#38E8FF]/70'
-                  }`}
-                />
-                {errors.name && (
-                  <p role="alert" className="text-xs text-rose-300">
-                    {errors.name}
-                  </p>
-                )}
-              </div>
-
-              {/* Email */}
-              <div className="space-y-1.5">
-                <label htmlFor="support-email" className="block text-xs font-medium text-white">
-                  Email Address
-                </label>
-                <input
-                  id="support-email"
-                  type="email"
-                  value={values.email}
-                  onChange={(e) => handleFieldChange('email', e.target.value)}
-                  aria-invalid={Boolean(errors.email)}
-                  placeholder="you@example.com"
-                  className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
-                    errors.email
-                      ? 'border-rose-400/80'
-                      : 'border-white/12 focus:border-[#38E8FF]/70'
-                  }`}
-                />
-                {errors.email && (
-                  <p role="alert" className="text-xs text-rose-300">
-                    {errors.email}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Subject / Title */}
-            <div className="space-y-1.5">
-              <label htmlFor="support-subject" className="block text-xs font-medium text-white">
-                {activeMeta.subjectLabel}
-              </label>
-              <input
-                id="support-subject"
-                type="text"
-                value={values.subject}
-                onChange={(e) => handleFieldChange('subject', e.target.value)}
-                aria-invalid={Boolean(errors.subject)}
-                placeholder={
-                  activeTab === 'bug'
-                    ? 'e.g. Download notification paused on screen lock'
-                    : activeTab === 'feature'
-                      ? 'e.g. Custom shortcut icon ordering'
-                      : 'e.g. Start page readability'
-                }
-                className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
-                  errors.subject
-                    ? 'border-rose-400/80'
-                    : 'border-white/12 focus:border-[#38E8FF]/70'
-                }`}
-              />
-              {errors.subject && (
-                <p role="alert" className="text-xs text-rose-300">
-                  {errors.subject}
-                </p>
-              )}
-            </div>
-
-            {/* Android Device / OS Info (Bug Report only) */}
-            {activeTab === 'bug' && (
-              <div className="space-y-1.5">
-                <label htmlFor="support-device" className="block text-xs font-medium text-white">
-                  Android Device &amp; OS Version
-                </label>
-                <input
-                  id="support-device"
-                  type="text"
-                  value={values.deviceInfo}
-                  onChange={(e) => handleFieldChange('deviceInfo', e.target.value)}
-                  aria-invalid={Boolean(errors.deviceInfo)}
-                  placeholder="e.g. Pixel 8 · Android 15"
-                  className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
-                    errors.deviceInfo
-                      ? 'border-rose-400/80'
-                      : 'border-white/12 focus:border-[#38E8FF]/70'
-                  }`}
-                />
-                {errors.deviceInfo && (
-                  <p role="alert" className="text-xs text-rose-300">
-                    {errors.deviceInfo}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Details Message */}
-            <div className="space-y-1.5">
-              <label htmlFor="support-message" className="block text-xs font-medium text-white">
-                {activeMeta.messageLabel}
-              </label>
-              <textarea
-                id="support-message"
-                rows={5}
-                value={values.message}
-                onChange={(e) => handleFieldChange('message', e.target.value)}
-                aria-invalid={Boolean(errors.message)}
-                placeholder={activeMeta.placeholder}
-                className={`w-full p-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors resize-y ${
-                  errors.message
-                    ? 'border-rose-400/80'
-                    : 'border-white/12 focus:border-[#38E8FF]/70'
-                }`}
-              />
-              {errors.message && (
-                <p role="alert" className="text-xs text-rose-300">
-                  {errors.message}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <button
-                type="submit"
-                disabled={submitState === 'submitting'}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
-              >
-                <Send className="w-4 h-4 shrink-0" />
-                <span>
-                  {submitState === 'submitting'
-                    ? 'Submitting...'
-                    : `Validate & Prepare ${activeMeta.label}`}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setValues(INITIAL_VALUES);
-                  setErrors({});
-                  setSubmitState('idle');
-                  setFormattedPayload('');
-                }}
-                className="text-xs font-medium text-[#A5A9BC] hover:text-white transition-colors"
-              >
-                Clear form
-              </button>
-            </div>
-          </form>
-
-          {/* Honest Feedback Panel — Never fakes success without a backend */}
-          {submitState === 'not_configured' && (
+        {/* Right Form & Submissions Column */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="veyra-glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+            {/* Form Type Switcher */}
             <div
-              role="status"
-              className="rounded-2xl bg-[#141728] border border-amber-400/35 p-5 space-y-4"
+              role="tablist"
+              aria-label="Select support form type"
+              className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#080910] border border-white/[0.08]"
             >
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-white">
-                    Validated Locally — Delivery Endpoint Not Configured
-                  </p>
-                  <p className="text-xs sm:text-sm text-[#A5A9BC] leading-relaxed">
-                    {submitMessage}
-                  </p>
+              {(['bug', 'feature', 'feedback'] as const).map((tabKey) => {
+                const isSelected = activeTab === tabKey;
+                return (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleTabSwitch(tabKey)}
+                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-[#7C3AED] to-[#0077E6] text-white shadow-sm'
+                        : 'text-[#A5A9BC] hover:text-white'
+                    }`}
+                  >
+                    {tabMeta[tabKey].icon}
+                    <span className="truncate">{tabMeta[tabKey].label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Name */}
+                <div className="space-y-1.5">
+                  <label htmlFor="support-name" className="block text-xs font-medium text-white">
+                    Your Name
+                  </label>
+                  <input
+                    id="support-name"
+                    type="text"
+                    maxLength={BLUEPRINT_LIMITS.name.max}
+                    value={values.name}
+                    onChange={(e) => handleFieldChange('name', e.target.value)}
+                    aria-invalid={Boolean(errors.name)}
+                    placeholder="Alex Rivera"
+                    className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
+                      errors.name
+                        ? 'border-rose-400/80'
+                        : 'border-white/12 focus:border-[#38E8FF]/70'
+                    }`}
+                  />
+                  {errors.name && (
+                    <p role="alert" className="text-xs text-rose-300">
+                      {errors.name}
+                    </p>
+                  )}
+                </div>
+
+                {/* Email */}
+                <div className="space-y-1.5">
+                  <label htmlFor="support-email" className="block text-xs font-medium text-white">
+                    Email Address
+                  </label>
+                  <input
+                    id="support-email"
+                    type="email"
+                    maxLength={BLUEPRINT_LIMITS.email.max}
+                    value={values.email}
+                    onChange={(e) => handleFieldChange('email', e.target.value)}
+                    aria-invalid={Boolean(errors.email)}
+                    placeholder="you@example.com"
+                    className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
+                      errors.email
+                        ? 'border-rose-400/80'
+                        : 'border-white/12 focus:border-[#38E8FF]/70'
+                    }`}
+                  />
+                  {errors.email && (
+                    <p role="alert" className="text-xs text-rose-300">
+                      {errors.email}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleCopyReport}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-colors"
-                >
-                  {copiedReport ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[#38E8FF]" />
-                      <span>Formatted Report Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5 text-[#38E8FF]" />
-                      <span>Copy Formatted Report</span>
-                    </>
-                  )}
-                </button>
-
-                {SUPPORT_CONFIG.supportEmail && (
-                  <a
-                    href={`mailto:${SUPPORT_CONFIG.supportEmail}?subject=${encodeURIComponent(
-                      `[VEYRA ${activeMeta.label}] ${values.subject}`
-                    )}&body=${encodeURIComponent(formattedPayload)}`}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-[#38E8FF] bg-[#38E8FF]/10 hover:bg-[#38E8FF]/20 border border-[#38E8FF]/30 transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Open Email Draft</span>
-                  </a>
+              {/* Subject / Title */}
+              <div className="space-y-1.5">
+                <label htmlFor="support-subject" className="block text-xs font-medium text-white">
+                  {activeMeta.subjectLabel}
+                </label>
+                <input
+                  id="support-subject"
+                  type="text"
+                  maxLength={BLUEPRINT_LIMITS.subject.max}
+                  value={values.subject}
+                  onChange={(e) => handleFieldChange('subject', e.target.value)}
+                  aria-invalid={Boolean(errors.subject)}
+                  placeholder={
+                    activeTab === 'bug'
+                      ? 'e.g. Download notification paused on screen lock'
+                      : activeTab === 'feature'
+                        ? 'e.g. Custom shortcut icon ordering'
+                        : 'e.g. Start page readability'
+                  }
+                  className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
+                    errors.subject
+                      ? 'border-rose-400/80'
+                      : 'border-white/12 focus:border-[#38E8FF]/70'
+                  }`}
+                />
+                {errors.subject && (
+                  <p role="alert" className="text-xs text-rose-300">
+                    {errors.subject}
+                  </p>
                 )}
               </div>
-            </div>
-          )}
 
-          {submitState === 'sent' && (
-            <div
-              role="status"
-              className="rounded-2xl bg-[#38E8FF]/10 border border-[#38E8FF]/35 p-4 flex items-start gap-3"
-            >
-              <CheckCircle2 className="w-5 h-5 text-[#38E8FF] shrink-0 mt-0.5" />
-              <p className="text-sm text-white">{submitMessage}</p>
-            </div>
-          )}
+              {/* Android Device / OS Info (Bug Report only) */}
+              {activeTab === 'bug' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="support-device" className="block text-xs font-medium text-white">
+                    Android Device &amp; OS Version
+                  </label>
+                  <input
+                    id="support-device"
+                    type="text"
+                    maxLength={BLUEPRINT_LIMITS.deviceInfo.max}
+                    value={values.deviceInfo}
+                    onChange={(e) => handleFieldChange('deviceInfo', e.target.value)}
+                    aria-invalid={Boolean(errors.deviceInfo)}
+                    placeholder="e.g. Pixel 8 · Android 15"
+                    className={`w-full h-11 px-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors ${
+                      errors.deviceInfo
+                        ? 'border-rose-400/80'
+                        : 'border-white/12 focus:border-[#38E8FF]/70'
+                    }`}
+                  />
+                  {errors.deviceInfo && (
+                    <p role="alert" className="text-xs text-rose-300">
+                      {errors.deviceInfo}
+                    </p>
+                  )}
+                </div>
+              )}
 
-          {submitState === 'error' && (
-            <div
-              role="alert"
-              className="rounded-2xl bg-rose-500/10 border border-rose-400/35 p-4 space-y-3"
-            >
-              <p className="text-sm text-rose-200">{submitMessage}</p>
-              <button
-                type="button"
-                onClick={handleCopyReport}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/15"
+              {/* Details Message */}
+              <div className="space-y-1.5">
+                <label htmlFor="support-message" className="block text-xs font-medium text-white">
+                  {activeMeta.messageLabel}
+                </label>
+                <textarea
+                  id="support-message"
+                  rows={5}
+                  maxLength={BLUEPRINT_LIMITS.message.max}
+                  value={values.message}
+                  onChange={(e) => handleFieldChange('message', e.target.value)}
+                  aria-invalid={Boolean(errors.message)}
+                  placeholder={activeMeta.placeholder}
+                  className={`w-full p-3.5 rounded-xl bg-[#080910] border text-sm text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:ring-2 focus:ring-[#38E8FF]/30 transition-colors resize-y ${
+                    errors.message
+                      ? 'border-rose-400/80'
+                      : 'border-white/12 focus:border-[#38E8FF]/70'
+                  }`}
+                />
+                {errors.message && (
+                  <p role="alert" className="text-xs text-rose-300">
+                    {errors.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                <button
+                  type="submit"
+                  disabled={submitState === 'submitting'}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+                >
+                  <Send className="w-4 h-4 shrink-0" />
+                  <span>
+                    {submitState === 'submitting'
+                      ? 'Submitting...'
+                      : user
+                        ? `Submit ${activeMeta.label}`
+                        : `Validate & Prepare ${activeMeta.label}`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setValues((prev) => ({
+                      ...INITIAL_VALUES,
+                      name: user?.displayName ? prev.name : '',
+                      email: user?.email ? prev.email : '',
+                    }));
+                    setErrors({});
+                    setSubmitState('idle');
+                    setFormattedPayload('');
+                  }}
+                  className="text-xs font-medium text-[#A5A9BC] hover:text-white transition-colors"
+                >
+                  Clear form
+                </button>
+              </div>
+            </form>
+
+            {submitState === 'sent' && (
+              <div
+                role="status"
+                className="rounded-2xl bg-[#38E8FF]/10 border border-[#38E8FF]/35 p-4 flex items-start gap-3"
               >
-                <Copy className="w-3.5 h-3.5" />
-                <span>{copiedReport ? 'Copied' : 'Copy Formatted Report'}</span>
-              </button>
-            </div>
+                <CheckCircle2 className="w-5 h-5 text-[#38E8FF] shrink-0 mt-0.5" />
+                <p className="text-sm text-white">{submitMessage}</p>
+              </div>
+            )}
+
+            {submitState === 'error' && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-rose-500/10 border border-rose-400/35 p-4 space-y-3"
+              >
+                <p className="text-sm text-rose-200">{submitMessage}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  {!user && (
+                    <button
+                      type="button"
+                      onClick={() => void signInWithGoogle()}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#0077E6] hover:bg-[#00B4FF]/90 transition-colors"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>Sign in with Google</span>
+                    </button>
+                  )}
+                  {formattedPayload && (
+                    <button
+                      type="button"
+                      onClick={handleCopyReport}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-white/10 hover:bg-white/15"
+                    >
+                      {copiedReport ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#38E8FF]" />
+                          <span>Formatted Report Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#38E8FF]" />
+                          <span>Copy Formatted Report</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Saved Submissions Panel (Authenticated Users & Admins) */}
+          {user && (
+            <section className="veyra-glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-lg font-semibold text-white">
+                    {isAdmin ? 'All Support Submissions' : 'Your Submitted Reports'}
+                  </h2>
+                  <p className="text-xs text-[#A5A9BC] mt-0.5">
+                    {isAdmin
+                      ? 'Review and update status for user reports.'
+                      : 'Private reports saved under your verified Google account.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={loadingList}
+                  onClick={() => void loadSubmissions()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#A5A9BC] hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+
+              {listError && (
+                <p role="alert" className="text-xs text-rose-300">
+                  {listError}
+                </p>
+              )}
+
+              {loadingList ? (
+                <p className="text-xs text-[#A5A9BC]">Loading submissions…</p>
+              ) : submissions.length === 0 ? (
+                <p className="text-xs text-[#A5A9BC]">No submissions saved yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {submissions.map((item) => {
+                    const draft = triageDrafts[item.id] ?? {
+                      status: item.status,
+                      adminNote: item.adminNote || '',
+                    };
+                    return (
+                      <article
+                        key={item.id}
+                        className="rounded-2xl bg-[#080910] border border-white/[0.08] p-4 sm:p-5 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-[11px] font-mono text-[#38E8FF]">
+                              {TYPE_LABELS[item.type]} · {STATUS_LABELS[item.status]} ·{' '}
+                              {formatTimestamp(item.createdAtMs)}
+                            </p>
+                            <h3 className="text-sm font-semibold text-white break-words">
+                              {item.subject}
+                            </h3>
+                          </div>
+                          {(isAdmin || item.ownerId === user.uid) && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSubmission(item.id)}
+                              aria-label={`Delete submission ${item.subject}`}
+                              className="p-2 rounded-lg text-[#A5A9BC] hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+
+                        {item.deviceInfo && (
+                          <p className="text-xs font-mono text-[#A5A9BC]">
+                            Device: {item.deviceInfo}
+                          </p>
+                        )}
+                        <p className="text-xs sm:text-sm text-[#C8CCE0] leading-relaxed whitespace-pre-wrap break-words">
+                          {item.message}
+                        </p>
+
+                        {!isAdmin && item.adminNote && (
+                          <div className="rounded-xl bg-[#10121D] border border-[#38E8FF]/20 p-3 text-xs text-[#C8CCE0]">
+                            <span className="font-mono text-[#38E8FF] block mb-1">
+                              Team Response
+                            </span>
+                            {item.adminNote}
+                          </div>
+                        )}
+
+                        {isAdmin && (
+                          <div className="pt-3 border-t border-white/[0.07] space-y-2.5">
+                            <p className="text-[11px] font-mono text-[#A5A9BC]">
+                              From: {item.name} ({item.email})
+                            </p>
+                            <div className="flex flex-col sm:flex-row gap-2.5">
+                              <select
+                                value={draft.status}
+                                aria-label={`Status for ${item.subject}`}
+                                onChange={(e) =>
+                                  setTriageDrafts((prev) => ({
+                                    ...prev,
+                                    [item.id]: {
+                                      ...draft,
+                                      status: e.target.value as SubmissionStatus,
+                                    },
+                                  }))
+                                }
+                                className="h-9 px-3 rounded-lg bg-[#10121D] border border-white/15 text-xs text-white focus:outline-none focus:border-[#38E8FF]"
+                              >
+                                {SUBMISSION_STATUSES.map((st) => (
+                                  <option key={st} value={st}>
+                                    {STATUS_LABELS[st]}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="text"
+                                maxLength={BLUEPRINT_LIMITS.adminNote.max}
+                                value={draft.adminNote}
+                                onChange={(e) =>
+                                  setTriageDrafts((prev) => ({
+                                    ...prev,
+                                    [item.id]: { ...draft, adminNote: e.target.value },
+                                  }))
+                                }
+                                placeholder="Optional team response note..."
+                                className="flex-1 h-9 px-3 rounded-lg bg-[#10121D] border border-white/15 text-xs text-white placeholder:text-[#A5A9BC]/50 focus:outline-none focus:border-[#38E8FF]"
+                              />
+                              <button
+                                type="button"
+                                disabled={Boolean(draft.saving)}
+                                onClick={() => void handleSaveTriage(item)}
+                                className="h-9 px-4 rounded-lg text-xs font-semibold text-white bg-[#0077E6] hover:bg-[#00B4FF]/90 disabled:opacity-60 transition-colors whitespace-nowrap"
+                              >
+                                {draft.saving ? 'Saving…' : 'Update'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
         </div>
       </div>

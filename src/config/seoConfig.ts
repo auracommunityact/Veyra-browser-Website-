@@ -226,6 +226,31 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
       'Official GitHub repository links for README, ROADMAP, CONTRIBUTING, and SECURITY.',
     ],
   },
+  'delete-account': {
+    route: 'delete-account',
+    path: '/delete-account/',
+    canonicalUrl: `${SITE_ORIGIN}/delete-account/`,
+    title: 'Delete Account & Personal Data – VEYRA Browser',
+    description:
+      'Request permanent deletion of your VEYRA Browser account and associated personal data. Review deletion instructions, data deleted, retention policy, and support contacts.',
+    robots: 'index, follow',
+    ogType: 'website',
+    ogTitle: 'Delete Account & Personal Data – VEYRA Browser',
+    ogDescription:
+      'Official VEYRA Browser account deletion page and Google Play data-deletion disclosure by Aura Community ACT.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Account Deletion by Aura Community ACT',
+    breadcrumbName: 'Delete Account',
+    sourceFile: 'src/pages/DeleteAccountPage.tsx',
+    prerenderHeading: 'VEYRA Browser Account Deletion',
+    prerenderSummary:
+      'Public account deletion instructions, data deletion scope, retention disclosures, and authenticated deletion workflow for VEYRA Browser users.',
+    prerenderHighlights: [
+      'Verify your identity using Continue with Google (existing Firebase Authentication project).',
+      'Review which Firestore collections and Authentication records are permanently removed.',
+      'Transparent disclosure of retained legal/payment records and support contact channels.',
+    ],
+  },
 };
 
 export const NOT_FOUND_SEO = {
@@ -246,6 +271,7 @@ export const PUBLIC_ROUTES: PageRoute[] = [
   'about',
   'download',
   'support',
+  'delete-account',
 ];
 
 export function getRoutePath(route: PageRoute): string {
@@ -273,6 +299,8 @@ export function resolveRouteFromPathname(pathname: string): PageRoute | 'not-fou
       return 'download';
     case '/support':
       return 'support';
+    case '/delete-account':
+      return 'delete-account';
     default:
       return 'not-found';
   }
@@ -288,7 +316,8 @@ export function resolveLegacyHashRoute(hash: string): PageRoute | null {
     raw === 'roadmap' ||
     raw === 'about' ||
     raw === 'download' ||
-    raw === 'support'
+    raw === 'support' ||
+    raw === 'delete-account'
   ) {
     return raw;
   }

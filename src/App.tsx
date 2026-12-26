@@ -33,6 +33,9 @@ const AboutPage = lazy(() =>
 const SupportPage = lazy(() =>
   import('./pages/SupportPage').then((m) => ({ default: m.SupportPage }))
 );
+const DeleteAccountPage = lazy(() =>
+  import('./pages/DeleteAccountPage').then((m) => ({ default: m.DeleteAccountPage }))
+);
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -127,6 +130,9 @@ export default function App() {
             {currentPage === 'download' && <DownloadPage onNavigate={handleNavigate} />}
             {currentPage === 'about' && <AboutPage onNavigate={handleNavigate} />}
             {currentPage === 'support' && <SupportPage onNavigate={handleNavigate} />}
+            {currentPage === 'delete-account' && (
+              <DeleteAccountPage onNavigate={handleNavigate} />
+            )}
             {currentPage === 'not-found' && <NotFoundPage onNavigate={handleNavigate} />}
           </Suspense>
         </div>
