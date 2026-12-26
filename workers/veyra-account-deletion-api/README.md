@@ -102,3 +102,23 @@ Do **not** test deletion with real user accounts.
 
 6. **Enable the frontend button only after tests pass**
    - Set `VITE_ACCOUNT_DELETION_ENDPOINT` to `https://veyra-account-deletion-api.<your-subdomain>.workers.dev/api/delete-account` in your GitHub Pages build environment and redeploy.
+
+## 5. GitHub Actions Automated Deployment
+
+The workflow `.github/workflows/deploy-account-deletion-api.yml` automatically typechecks, deploys, and verifies `veyra-account-deletion-api` on:
+- Every push to `main` touching `workers/veyra-account-deletion-api/**` or the workflow file itself.
+- Manual runs from **Actions → Deploy VEYRA Account Deletion API → Run workflow** (`workflow_dispatch`).
+
+### Required GitHub Repository Secrets
+Add these under **Repository Settings → Secrets and variables → Actions → Repository secrets**:
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token with **Workers Scripts: Edit** permission for the account.
+- `CLOUDFLARE_ACCOUNT_ID` — Your Cloudflare Account ID.
+
+### Required Cloudflare Worker Secrets (NOT GitHub Secrets)
+Keep Firebase service-account credentials encrypted inside Cloudflare Workers:
+- `FIREBASE_CLIENT_EMAIL` — set via `npx wrangler secret put FIREBASE_CLIENT_EMAIL`
+- `FIREBASE_PRIVATE_KEY` — set via `npx wrangler secret put FIREBASE_PRIVATE_KEY`
+
+### Automated Verification
+After `npx wrangler deploy`, the workflow performs `GET <deployed-worker-url>/health` (with retries for edge propagation) and fails unless it receives HTTP `200` with JSON `"service": "veyra-account-deletion-api"`.
+
