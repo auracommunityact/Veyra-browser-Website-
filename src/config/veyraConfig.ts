@@ -633,12 +633,13 @@ export const SUPPORT_CONFIG: SupportConfig = {
 
 /**
  * Account deletion endpoint configuration.
- * Set VITE_ACCOUNT_DELETION_ENDPOINT to the deployed HTTPS backend URL
- * (for example, a verified Cloud Function or Cloud Run endpoint) that validates
- * the Firebase ID token server-side, cleans up Firestore/Storage user data, and
- * deletes the Firebase Authentication account only after cleanup succeeds.
- * Keep null/empty until that real backend endpoint is deployed.
+ * Connected to the live production Cloudflare Worker:
+ * https://veyra-account-deletion-api.auralearning.workers.dev/api/delete-account
+ * Can be overridden at build time via VITE_ACCOUNT_DELETION_ENDPOINT.
  */
+const DEFAULT_ACCOUNT_DELETION_ENDPOINT =
+  'https://veyra-account-deletion-api.auralearning.workers.dev/api/delete-account';
+
 const rawDeletionEndpoint =
   typeof import.meta !== 'undefined' &&
   import.meta.env &&
@@ -647,7 +648,7 @@ const rawDeletionEndpoint =
     : '';
 
 export const ACCOUNT_DELETION_CONFIG = {
-  endpoint: rawDeletionEndpoint.length > 0 ? rawDeletionEndpoint : null,
+  endpoint: rawDeletionEndpoint.length > 0 ? rawDeletionEndpoint : DEFAULT_ACCOUNT_DELETION_ENDPOINT,
   routePath: '/delete-account/',
   supportContactUrl: 'https://auracommunityact.me',
   securityPolicyUrl: `${REPO_BASE_URL}/blob/main/SECURITY.md`,

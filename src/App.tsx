@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { CheckCircle2, X } from 'lucide-react';
 import type { PageRoute } from './config/veyraConfig';
 import {
   getRoutePath,
@@ -74,6 +75,7 @@ export default function App() {
     readInitialRoute()
   );
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
+  const [accountDeletedNotice, setAccountDeletedNotice] = useState(false);
 
   useEffect(() => {
     const handleRouteSync = () => {
@@ -109,9 +111,39 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleAccountDeleted = useCallback(() => {
+    setAccountDeletedNotice(true);
+    handleNavigate('home');
+  }, [handleNavigate]);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#080910] text-white veyra-grid-bg">
       <Navbar currentPage={currentPage} onNavigate={handleNavigate} />
+
+      {accountDeletedNotice && (
+        <div
+          role="status"
+          className="bg-[#0B1626] border-b border-[#38E8FF]/35 px-5 sm:px-8 py-3.5"
+        >
+          <div className="max-w-7xl mx-auto flex items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-white">
+              <CheckCircle2 className="w-4 h-4 text-[#38E8FF] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+              <span>
+                Your VEYRA account and associated personal data have been permanently deleted, and
+                your session has been signed out.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAccountDeletedNotice(false)}
+              aria-label="Dismiss confirmation notice"
+              className="text-[#A5A9BC] hover:text-white transition-colors shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <main id="main-content" className="flex-1">
         <div key={currentPage} className="veyra-page-enter">
@@ -131,7 +163,10 @@ export default function App() {
             {currentPage === 'about' && <AboutPage onNavigate={handleNavigate} />}
             {currentPage === 'support' && <SupportPage onNavigate={handleNavigate} />}
             {currentPage === 'delete-account' && (
-              <DeleteAccountPage onNavigate={handleNavigate} />
+              <DeleteAccountPage
+                onNavigate={handleNavigate}
+                onAccountDeleted={handleAccountDeleted}
+              />
             )}
             {currentPage === 'not-found' && <NotFoundPage onNavigate={handleNavigate} />}
           </Suspense>

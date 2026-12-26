@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -29,11 +29,15 @@ import { VeyraLogo } from '../components/VeyraLogo';
 
 interface DeleteAccountPageProps {
   onNavigate: (page: PageRoute) => void;
+  onAccountDeleted: () => void;
 }
 
 const CONFIRMATION_PHRASE = 'DELETE';
 
-export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate }) => {
+export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({
+  onNavigate,
+  onAccountDeleted,
+}) => {
   const {
     user,
     authReady,
@@ -47,14 +51,17 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate
   const [acknowledgedPermanent, setAcknowledgedPermanent] = useState(false);
   const [typedConfirmation, setTypedConfirmation] = useState('');
   const [deletionState, setDeletionState] = useState<
-    'idle' | 'deleting' | 'requires_recent_login' | 'deleted' | 'error'
+    'idle' | 'deleting' | 'requires_recent_login' | 'auth_error' | 'deleted' | 'error'
   >('idle');
   const [statusMessage, setStatusMessage] = useState('');
+  const inFlightRef = useRef(false);
 
   const backendReady = isValidDeletionEndpoint(ACCOUNT_DELETION_CONFIG.endpoint);
   const isConfirmed =
     acknowledgedPermanent && typedConfirmation.trim().toUpperCase() === CONFIRMATION_PHRASE;
-  const canExecuteDeletion = Boolean(user && backendReady && isConfirmed && deletionState !== 'deleting');
+  const canExecuteDeletion = Boolean(
+    user && backendReady && isConfirmed && deletionState !== 'deleting'
+  );
 
   const handleContinueWithGoogle = async () => {
     setDeletionState('idle');
@@ -80,31 +87,44 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate
   };
 
   const handleDeleteAccount = async () => {
-    if (!canExecuteDeletion) return;
+    if (!canExecuteDeletion || inFlightRef.current) return;
 
+    inFlightRef.current = true;
     setDeletionState('deleting');
     setStatusMessage('');
-    const result = await requestSecureAccountDeletion();
 
-    if (result.status === 'deleted') {
-      await signOutUser().catch(() => {
-        // User account is already removed on the backend
-      });
-      setAcknowledgedPermanent(false);
-      setTypedConfirmation('');
-      setDeletionState('deleted');
+    try {
+      const result = await requestSecureAccountDeletion();
+
+      if (result.status === 'deleted') {
+        await signOutUser().catch(() => {
+          // Firebase Auth account is already removed on the backend
+        });
+        setAcknowledgedPermanent(false);
+        setTypedConfirmation('');
+        setDeletionState('deleted');
+        setStatusMessage(result.message);
+        onAccountDeleted();
+        return;
+      }
+
+      if (result.status === 'requires_recent_login') {
+        setDeletionState('requires_recent_login');
+        setStatusMessage(result.message);
+        return;
+      }
+
+      if (result.status === 'auth_error') {
+        setDeletionState('auth_error');
+        setStatusMessage(result.message);
+        return;
+      }
+
+      setDeletionState('error');
       setStatusMessage(result.message);
-      return;
+    } finally {
+      inFlightRef.current = false;
     }
-
-    if (result.status === 'requires_recent_login') {
-      setDeletionState('requires_recent_login');
-      setStatusMessage(result.message);
-      return;
-    }
-
-    setDeletionState('error');
-    setStatusMessage(result.message);
   };
 
   return (
@@ -316,7 +336,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate
                 />
               </div>
 
-              {deletionState === 'requires_recent_login' && (
+              {(deletionState === 'requires_recent_login' || deletionState === 'auth_error') && (
                 <div
                   role="alert"
                   className="rounded-xl bg-amber-500/10 border border-amber-400/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -329,7 +349,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate
                     className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-amber-500/20 hover:bg-amber-500/30 border border-amber-300/40 transition-colors whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{isSigningIn ? 'Verifying…' : 'Re-authenticate with Google'}</span>
+                    <span>{isSigningIn ? 'Verifying…' : 'Sign in Again with Google'}</span>
                   </button>
                 </div>
               )}
@@ -362,7 +382,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate
                 </button>
                 {!backendReady && (
                   <span className="text-xs font-mono text-[#A5A9BC]">
-                    Disabled until backend deletion endpoint is deployed
+                    Deletion endpoint URL is missing or invalid
                   </span>
                 )}
               </div>
@@ -386,8 +406,8 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({ onNavigate
             <li>Verify your account email and Firebase UID shown after signing in.</li>
             <li>Check the permanent-deletion acknowledgement and type <span className="font-mono text-white">DELETE</span>.</li>
             <li>If prompted, re-authenticate with Google to confirm recent sign-in.</li>
-            <li>Submit the deletion request (active once the secure backend endpoint is connected).</li>
-            <li>After data cleanup and Auth removal both succeed, you are signed out automatically.</li>
+            <li>Submit the deletion request to the live VEYRA account-deletion service.</li>
+            <li>After data cleanup and Auth removal both succeed, you are signed out and returned to the homepage.</li>
           </ol>
         </section>
 
