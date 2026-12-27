@@ -4,10 +4,13 @@ import {
   ArrowDown,
   ArrowRight,
   CheckCircle2,
+  ClipboardCopy,
   FlaskConical,
   Loader2,
   Lock,
   MailCheck,
+  RefreshCw,
+  Search,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
@@ -23,8 +26,10 @@ import {
   COUNTRIES,
 } from '../data/betaOptions';
 import {
+  checkBetaApplicationStatus,
   submitBetaApplication,
   validateBetaForm,
+  type BetaApplicationStatusResponse,
   type BetaRegistrationInput,
 } from '../services/betaTesters';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -73,8 +78,20 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
   const [form, setForm] = useState<BetaRegistrationInput>(INITIAL_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
+  const [submittedResult, setSubmittedResult] = useState<{
+    message: string;
+    referenceCode?: string;
+    manualGooglePlayNotice?: string;
+  } | null>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
+
+  // Application status check state
+  const [statusEmail, setStatusEmail] = useState('');
+  const [statusRef, setStatusRef] = useState('');
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [statusResult, setStatusResult] = useState<BetaApplicationStatusResponse | null>(null);
 
   useEffect(() => {
     const siteKey = CLOSED_BETA_CONFIG.turnstileSiteKey;
@@ -140,11 +157,11 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
     if (submitError) setSubmitError(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitApplication = async () => {
     if (isSubmitting) return;
 
     setSubmitError(null);
+    setCanRetry(false);
     const errors = validateBetaForm(form);
     if (CLOSED_BETA_CONFIG.turnstileSiteKey && !form.turnstileToken) {
       errors.turnstileToken = 'Please complete the human verification challenge.';
@@ -161,6 +178,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
       if (!res.ok) {
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
         setSubmitError(res.error || 'Could not submit your application.');
+        setCanRetry(res.code === 'NETWORK_ERROR' || res.code === 'DATABASE_UNAVAILABLE' || res.code === 'DATABASE_ERROR');
         if (turnstileWidgetId.current && window.turnstile?.reset) {
           window.turnstile.reset(turnstileWidgetId.current);
           setForm((prev) => ({ ...prev, turnstileToken: '' }));
@@ -168,10 +186,50 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
         return;
       }
 
-      setSubmittedMessage(res.message || CLOSED_BETA_CONFIG.successMessage);
+      setSubmittedResult({
+        message: res.message || CLOSED_BETA_CONFIG.successMessage,
+        referenceCode: res.referenceCode,
+        manualGooglePlayNotice: res.manualGooglePlayNotice,
+      });
+      if (res.referenceCode) {
+        setStatusEmail(form.email.trim().toLowerCase());
+        setStatusRef(res.referenceCode);
+      }
       setForm(INITIAL_FORM);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitApplication();
+  };
+
+  const handleCopyReference = async () => {
+    if (!submittedResult?.referenceCode) return;
+    try {
+      await navigator.clipboard.writeText(submittedResult.referenceCode);
+      setCopiedRef(true);
+      window.setTimeout(() => setCopiedRef(false), 2500);
+    } catch {
+      setCopiedRef(false);
+    }
+  };
+
+  const handleStatusCheck = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (statusLoading) return;
+    setStatusLoading(true);
+    setStatusResult(null);
+    try {
+      const res = await checkBetaApplicationStatus({
+        email: statusEmail,
+        referenceCode: statusRef,
+      });
+      setStatusResult(res);
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -318,7 +376,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
               </div>
             )}
 
-            {submittedMessage ? (
+            {submittedResult ? (
               <div
                 role="status"
                 className="rounded-2xl bg-[#091A22] border border-[#38E8FF]/40 p-6 sm:p-8 space-y-4 text-center"
@@ -330,11 +388,31 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                   Application Submitted
                 </h3>
                 <p className="text-sm text-[#D6DAE8] leading-relaxed max-w-lg mx-auto">
-                  {submittedMessage}
+                  {submittedResult.message}
                 </p>
+                {submittedResult.referenceCode && (
+                  <div className="max-w-sm mx-auto rounded-xl bg-[#080910] border border-[#38E8FF]/30 p-3.5 space-y-1.5">
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-[#8B91A8]">
+                      Your Reference Code (Save to Check Status)
+                    </p>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="font-mono text-sm font-semibold text-[#38E8FF]">
+                        {submittedResult.referenceCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyReference()}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-white bg-white/10 hover:bg-white/15 cursor-pointer"
+                      >
+                        <ClipboardCopy className="w-3 h-3" />
+                        <span>{copiedRef ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-[#A5A9BC]">
-                  Please note that submitting an application does not guarantee immediate access to
-                  Google Play testing.
+                  {submittedResult.manualGooglePlayNotice ||
+                    'Please note that submitting an application does not guarantee immediate access to Google Play testing.'}
                 </p>
                 <div className="pt-2">
                   <RouteLink
@@ -352,10 +430,23 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                 {submitError && (
                   <div
                     role="alert"
-                    className="rounded-xl bg-[#240F14] border border-rose-400/40 p-4 flex items-start gap-2.5 text-xs sm:text-sm text-rose-100"
+                    className="rounded-xl bg-[#240F14] border border-rose-400/40 p-4 flex flex-wrap items-start justify-between gap-3 text-xs sm:text-sm text-rose-100"
                   >
-                    <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{submitError}</span>
+                    <div className="flex items-start gap-2.5 flex-1 min-w-[200px]">
+                      <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{submitError}</span>
+                    </div>
+                    {canRetry && (
+                      <button
+                        type="button"
+                        onClick={() => void submitApplication()}
+                        disabled={isSubmitting}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-rose-500/20 border border-rose-400/40 hover:bg-rose-500/30 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Retry</span>
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -662,6 +753,117 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
               </div>
             </div>
           </aside>
+        </section>
+
+        {/* Application Status Lookup Section */}
+        <section
+          aria-labelledby="beta-status-heading"
+          className="veyra-glass-card rounded-3xl p-6 sm:p-8 space-y-5"
+        >
+          <div className="space-y-1.5">
+            <p className="text-xs font-mono text-[#38E8FF]">Application Status</p>
+            <h2
+              id="beta-status-heading"
+              className="font-display text-xl font-bold text-white tracking-tight"
+            >
+              Already Applied? Check Your Status
+            </h2>
+            <p className="text-xs sm:text-sm text-[#A5A9BC] leading-relaxed">
+              Enter both the Gmail address and reference code issued when you submitted your
+              application. No personal details are exposed through status lookups.
+            </p>
+          </div>
+
+          <form onSubmit={handleStatusCheck} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+            <div className="md:col-span-5 space-y-1.5">
+              <label htmlFor="status-email" className="block text-xs font-medium text-[#D6DAE8]">
+                Gmail Address
+              </label>
+              <input
+                id="status-email"
+                type="email"
+                required
+                placeholder="name@gmail.com"
+                value={statusEmail}
+                onChange={(e) => setStatusEmail(e.target.value)}
+                disabled={statusLoading}
+                className={inputBaseClass}
+              />
+            </div>
+
+            <div className="md:col-span-4 space-y-1.5">
+              <label htmlFor="status-ref" className="block text-xs font-medium text-[#D6DAE8]">
+                Reference Code
+              </label>
+              <input
+                id="status-ref"
+                type="text"
+                required
+                placeholder="VEYRA-XXXXX-XXXXX"
+                value={statusRef}
+                onChange={(e) => setStatusRef(e.target.value.toUpperCase())}
+                disabled={statusLoading}
+                className={`${inputBaseClass} font-mono uppercase`}
+              />
+            </div>
+
+            <div className="md:col-span-3">
+              <button
+                type="submit"
+                disabled={statusLoading}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-[#10121D] border border-[#38E8FF]/40 hover:border-[#38E8FF] hover:bg-[#14192C] transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {statusLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Search className="w-4 h-4 text-[#38E8FF]" />
+                )}
+                <span>Check Status</span>
+              </button>
+            </div>
+          </form>
+
+          {statusResult && (
+            <div
+              role="status"
+              className={`rounded-2xl p-4 text-xs sm:text-sm border ${
+                !statusResult.ok
+                  ? 'bg-[#240F14] border-rose-400/40 text-rose-100'
+                  : statusResult.found
+                  ? 'bg-[#091A22] border-[#38E8FF]/35 text-[#D6DAE8]'
+                  : 'bg-[#141728] border-white/12 text-[#D6DAE8]'
+              }`}
+            >
+              {!statusResult.ok ? (
+                <p>{statusResult.error}</p>
+              ) : !statusResult.found ? (
+                <p>{statusResult.message}</p>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[#38E8FF] font-semibold">
+                      {statusResult.referenceCode}
+                    </span>
+                    <span className="font-semibold text-white">
+                      {statusResult.statusLabel || statusResult.status}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-[#A5A9BC] font-mono">
+                    {statusResult.submittedAt && (
+                      <span>Submitted: {statusResult.submittedAt.replace('T', ' ').slice(0, 16)} UTC</span>
+                    )}
+                    {statusResult.invitedAt && (
+                      <span>Invited: {statusResult.invitedAt.replace('T', ' ').slice(0, 16)} UTC</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#A5A9BC]">
+                    {statusResult.manualGooglePlayNotice ||
+                      'Approval does not automatically grant Google Play testing access.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </div>

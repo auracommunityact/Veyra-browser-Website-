@@ -3,20 +3,37 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# Cloudflare D1 binding.
+# After creating the database in Cloudflare (`npx wrangler d1 create veyra-beta-db`),
+# replace REPLACE_WITH_VEYRA_BETA_DB_ID with the real database_id printed by Wrangler.
+[[d1_databases]]
+binding = "BETA_DB"
+database_name = "veyra-beta-db"
+database_id = "REPLACE_WITH_VEYRA_BETA_DB_ID"
+migrations_dir = "migrations"
+
 [vars]
-FIREBASE_PROJECT_ID = "gen-lang-client-0843144820"
-FIRESTORE_DATABASE_ID = "ai-studio-veyrabrowserinte-16d2ab71-41a0-4775-ad75-effff339f89d"
+# Official website origin(s) permitted by strict CORS (comma-separated, no trailing slashes)
 ALLOWED_ORIGINS = "https://veyra.auracommunityact.me"
-ADMIN_DASHBOARD_URL = "https://veyra.auracommunityact.me/admin/beta-testers/"
+# Authorized administrator Google account (verified server-side from ID token)
 ADMIN_EMAIL = "auracommunityact@gmail.com"
 ADMIN_NOTIFICATION_EMAIL = "auracommunityact@gmail.com"
+ADMIN_DASHBOARD_URL = "https://veyra.auracommunityact.me/admin/beta-testers/"
+# Existing Firebase project ID (used to verify Firebase Google Sign-In RS256 ID tokens)
+FIREBASE_PROJECT_ID = "gen-lang-client-0843144820"
+# Optional: Google OAuth 2.0 Web Client ID (enables direct Google Identity Services ID tokens)
+GOOGLE_OAUTH_CLIENT_ID = ""
+# Optional: set to "true" once Resend secrets are configured
 SEND_APPLICANT_CONFIRMATION = "false"
+# Rate limits per client IP hash
 RATE_LIMIT_PER_HOUR = "5"
 RATE_LIMIT_PER_DAY = "20"
+STATUS_RATE_LIMIT_PER_HOUR = "30"
+# Admin session lifetime in hours (for server-tracked sessions in beta_admin_sessions)
+ADMIN_SESSION_TTL_HOURS = "12"
 
-# Store ALL private secrets ONLY as Cloudflare Worker secrets (never in source code or frontend):
-#   npx wrangler secret put FIREBASE_CLIENT_EMAIL
-#   npx wrangler secret put FIREBASE_PRIVATE_KEY
-#   npx wrangler secret put RESEND_API_KEY              # Optional until email delivery is enabled
-#   npx wrangler secret put EMAIL_FROM                  # e.g. "VEYRA Browser <noreply@auracommunityact.me>"
-#   npx wrangler secret put TURNSTILE_SECRET_KEY        # Optional Cloudflare Turnstile bot protection
+# Store ALL private secrets ONLY via `npx wrangler secret put <NAME>` (never in git or frontend):
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put EMAIL_FROM            # e.g. "VEYRA Browser <noreply@auracommunityact.me>"
+#   npx wrangler secret put TURNSTILE_SECRET_KEY  # Optional Cloudflare Turnstile secret
+#   npx wrangler secret put RATE_LIMIT_SALT       # Optional random salt for hashing IPs

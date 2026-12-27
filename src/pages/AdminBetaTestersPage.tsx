@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Eye,
   FlaskConical,
+  History,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -34,10 +35,12 @@ import { useFirebase } from '../context/FirebaseContext';
 import {
   adminDeleteBetaTester,
   adminExportCsv,
+  adminFetchAuditLogs,
   adminFetchBetaTesters,
   adminRetryNotification,
   adminUpdateBetaTester,
   triggerCsvDownload,
+  type BetaAuditLogRecord,
   type BetaStats,
   type BetaTesterRecord,
 } from '../services/betaTesters';
@@ -47,7 +50,7 @@ interface AdminBetaTestersPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-type SidebarTab = 'all' | BetaTesterStatus | 'workflow';
+type SidebarTab = 'all' | BetaTesterStatus | 'audit' | 'workflow';
 
 const STATUS_META: Record<
   BetaTesterStatus,
@@ -98,8 +101,11 @@ function formatUtcDate(iso: string | null): string {
 }
 
 export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNavigate }) => {
-  const { user, authReady, authError, isSigningIn, isAdmin, signInWithGoogle, signOutUser } =
+  const { user, authReady, authError, isSigningIn, signInWithGoogle, signOutUser } =
     useFirebase();
+  const isAuthorizedAdmin = Boolean(
+    user?.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SidebarTab>('all');
@@ -111,11 +117,13 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
   const [pageSize, setPageSize] = useState(25);
 
   const [items, setItems] = useState<BetaTesterRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<BetaAuditLogRecord[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
   const [totalFiltered, setTotalFiltered] = useState(0);
   const [stats, setStats] = useState<BetaStats>(EMPTY_STATS);
   const [countries, setCountries] = useState<string[]>([]);
   const [emailConfigured, setEmailConfigured] = useState(false);
-  const [backendMode, setBackendMode] = useState<'worker' | 'firestore-fallback'>('worker');
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -132,7 +140,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     | null
   >(null);
 
-  const statusFilter = activeTab === 'workflow' ? 'all' : activeTab;
+  const statusFilter = activeTab === 'workflow' || activeTab === 'audit' ? 'all' : activeTab;
 
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
     setNotice({ type, text });
@@ -142,7 +150,16 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
   }, []);
 
   const fetchRecords = useCallback(async () => {
-    if (!authReady || !user || !isAdmin || activeTab === 'workflow') return;
+    if (
+      !authReady ||
+      !user ||
+      !isAuthorizedAdmin ||
+      !CLOSED_BETA_CONFIG.isConfigured ||
+      activeTab === 'workflow' ||
+      activeTab === 'audit'
+    ) {
+      return;
+    }
     setIsLoading(true);
     setLoadError(null);
     try {
@@ -159,18 +176,46 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
       setStats(result.stats);
       setCountries(result.countries);
       setEmailConfigured(result.emailConfigured);
-      setBackendMode(result.backendMode);
       setSelectedIds(new Set());
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Unable to load beta tester records.');
     } finally {
       setIsLoading(false);
     }
-  }, [authReady, user, isAdmin, activeTab, statusFilter, countryFilter, searchQuery, sortOrder, page, pageSize]);
+  }, [
+    authReady,
+    user,
+    isAuthorizedAdmin,
+    activeTab,
+    statusFilter,
+    countryFilter,
+    searchQuery,
+    sortOrder,
+    page,
+    pageSize,
+  ]);
+
+  const fetchAuditLogs = useCallback(async () => {
+    if (!authReady || !user || !isAuthorizedAdmin || !CLOSED_BETA_CONFIG.isConfigured) return;
+    setAuditLoading(true);
+    setAuditError(null);
+    try {
+      const logs = await adminFetchAuditLogs(user, 100);
+      setAuditLogs(logs);
+    } catch (err) {
+      setAuditError(err instanceof Error ? err.message : 'Unable to load audit logs.');
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [authReady, user, isAuthorizedAdmin]);
 
   useEffect(() => {
-    void fetchRecords();
-  }, [fetchRecords]);
+    if (activeTab === 'audit') {
+      void fetchAuditLogs();
+    } else {
+      void fetchRecords();
+    }
+  }, [activeTab, fetchRecords, fetchAuditLogs]);
 
   // Debounce search input
   useEffect(() => {
@@ -241,15 +286,12 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
         showToast('error', 'Select at least one applicant before exporting selected records.');
         return;
       }
-      const fallback =
-        mode === 'selected' ? items.filter((r) => selectedIds.has(r.id)) : items;
       const csv = await adminExportCsv(user, {
         ids,
         status: statusFilter,
         country: countryFilter,
         search: searchQuery,
         sort: sortOrder,
-        fallbackRecords: fallback,
       });
       triggerCsvDownload(
         csv,
@@ -418,7 +460,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
   }
 
   // Gate 3: Signed in, NOT authorized admin
-  if (!isAdmin) {
+  if (!isAuthorizedAdmin) {
     return (
       <div className="max-w-lg mx-auto px-5 py-20">
         <div className="veyra-glass-card rounded-3xl p-8 text-center space-y-5">
@@ -465,6 +507,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     { id: 'joined', label: 'Joined', count: stats.joined },
     { id: 'completed', label: 'Completed', count: stats.completed },
     { id: 'rejected', label: 'Rejected', count: stats.rejected },
+    { id: 'audit', label: 'Audit Logs' },
     { id: 'workflow', label: 'Google Play Workflow' },
   ];
 
@@ -508,6 +551,8 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               <span className="flex items-center gap-2 truncate">
                 {item.id === 'all' ? (
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+                ) : item.id === 'audit' ? (
+                  <History className="w-3.5 h-3.5 shrink-0" />
                 ) : item.id === 'workflow' ? (
                   <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                 ) : (
@@ -606,16 +651,18 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 {activeTab === 'workflow'
                   ? 'Google Play Closed Testing Workflow'
+                  : activeTab === 'audit'
+                  ? 'Administrator Audit Logs'
                   : 'Closed Beta Testers'}
               </h1>
             </div>
 
-            {activeTab !== 'workflow' && (
+            {activeTab !== 'workflow' && activeTab !== 'audit' && (
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => void fetchRecords()}
-                  disabled={isLoading}
+                  disabled={isLoading || !CLOSED_BETA_CONFIG.isConfigured}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/45 disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -624,7 +671,8 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                 <button
                   type="button"
                   onClick={() => void handleExportCsv('all')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/45 cursor-pointer"
+                  disabled={!CLOSED_BETA_CONFIG.isConfigured}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#10121D] border border-white/15 hover:border-[#38E8FF]/45 disabled:opacity-50 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-[#38E8FF]" />
                   <span>Export CSV</span>
@@ -667,32 +715,88 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               <AlertCircle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-amber-200">
-                  Worker API Not Configured (Using Direct Firestore Admin Mode)
+                  Cloudflare D1 API Endpoint Not Configured
                 </p>
                 <p className="mt-0.5 text-amber-100/85">
-                  Reads and triage updates are currently running directly against Firestore under
-                  server-enforced <span className="font-mono">isAdmin()</span> security rules.
-                  Deploy <span className="font-mono">workers/veyra-beta-api</span> and set{' '}
-                  <span className="font-mono">VITE_BETA_API_ENDPOINT</span> to enable public
-                  registrations, rate limiting, and email notifications.
+                  Deploy <span className="font-mono">workers/veyra-beta-api</span> with the{' '}
+                  <span className="font-mono">BETA_DB</span> D1 binding (<span className="font-mono">veyra-beta-db</span>)
+                  and set <span className="font-mono">VITE_BETA_API_ENDPOINT</span> in GitHub
+                  Actions repository variables to load applications, statistics, and audit logs.
                 </p>
               </div>
             </div>
           )}
 
-          {backendMode === 'worker' && !emailConfigured && activeTab !== 'workflow' && (
+          {CLOSED_BETA_CONFIG.isConfigured && !emailConfigured && activeTab !== 'workflow' && activeTab !== 'audit' && (
             <div className="rounded-xl bg-[#141728] border border-white/12 p-3.5 flex items-start gap-2.5 text-xs text-[#D6DAE8]">
               <MailWarning className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               <span>
                 Email notifications are not configured yet on <span className="font-mono">veyra-beta-api</span>{' '}
                 (set Worker secrets <span className="font-mono">RESEND_API_KEY</span> and{' '}
                 <span className="font-mono">EMAIL_FROM</span>). Registrations are still saved
-                safely.
+                safely in Cloudflare D1.
               </span>
             </div>
           )}
 
-          {activeTab === 'workflow' ? (
+          {activeTab === 'audit' ? (
+            <div className="veyra-glass-card rounded-2xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
+                <p className="text-xs text-[#A5A9BC]">
+                  Server-recorded administrative actions stored in <span className="font-mono text-white">beta_audit_logs</span>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void fetchAuditLogs()}
+                  disabled={auditLoading || !CLOSED_BETA_CONFIG.isConfigured}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-[#10121D] border border-white/15 disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+              {auditError ? (
+                <div className="p-8 text-center text-xs text-rose-200">{auditError}</div>
+              ) : auditLoading && auditLogs.length === 0 ? (
+                <div className="p-10 text-center">
+                  <Loader2 className="w-5 h-5 text-[#38E8FF] animate-spin mx-auto" />
+                </div>
+              ) : auditLogs.length === 0 ? (
+                <div className="p-10 text-center text-xs text-[#A5A9BC]">
+                  No audit log entries recorded yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[700px] text-xs">
+                    <thead>
+                      <tr className="border-b border-white/[0.08] bg-[#0B0D16] text-[11px] font-mono uppercase tracking-wider text-[#8B91A8]">
+                        <th className="py-3 px-4">Timestamp (UTC)</th>
+                        <th className="py-3 px-3">Action</th>
+                        <th className="py-3 px-3">Summary</th>
+                        <th className="py-3 px-4">Actor</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {auditLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-white/[0.025]">
+                          <td className="py-3 px-4 font-mono text-[#A5A9BC] whitespace-nowrap">
+                            {formatUtcDate(log.createdAt)}
+                          </td>
+                          <td className="py-3 px-3 font-mono text-[#38E8FF] whitespace-nowrap">
+                            {log.action}
+                          </td>
+                          <td className="py-3 px-3 text-[#D6DAE8]">{log.summary}</td>
+                          <td className="py-3 px-4 font-mono text-[#A5A9BC] whitespace-nowrap">
+                            {log.actorEmail}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'workflow' ? (
             <div className="veyra-glass-card rounded-2xl p-6 sm:p-8 space-y-5">
               <p className="text-sm text-[#A5A9BC] leading-relaxed">
                 This dashboard supports a truthful, manual Google Play Closed Testing workflow.
@@ -702,7 +806,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               </p>
               <ol className="space-y-3 text-sm text-[#D6DAE8] list-decimal list-inside leading-relaxed">
                 <li>Applicant submits the registration form on <span className="font-mono text-[#38E8FF]">/closed-beta/</span>.</li>
-                <li>Registration is saved server-side with <span className="font-mono text-amber-300">pending</span> status.</li>
+                <li>Registration is saved server-side in Cloudflare D1 with <span className="font-mono text-amber-300">pending</span> status.</li>
                 <li>Admin reviews the application, device model, and Android version.</li>
                 <li>Admin approves selected applicants (<span className="font-mono text-emerald-300">approved</span>).</li>
                 <li>Admin selects approved testers and clicks <strong>Copy Approved Gmail List</strong>.</li>
@@ -1044,6 +1148,11 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                 <p className="mt-1 font-mono text-xs text-[#38E8FF] break-all">
                   {activeRecord.email}
                 </p>
+                {activeRecord.referenceCode && (
+                  <p className="mt-0.5 font-mono text-[11px] text-[#8B91A8]">
+                    Ref: <span className="text-[#D6DAE8]">{activeRecord.referenceCode}</span>
+                  </p>
+                )}
               </div>
               <button
                 type="button"

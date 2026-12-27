@@ -1,14 +1,3 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  updateDoc,
-  type Timestamp,
-} from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { CLOSED_BETA_CONFIG } from '../config/veyraConfig';
 import {
@@ -18,12 +7,10 @@ import {
   type BetaNotificationStatus,
   type BetaTesterStatus,
 } from '../config/firebaseSchema';
-import { db, handleFirestoreError, OperationType } from '../firebase';
-
-const COLLECTION_NAME = 'beta_testers';
 
 export interface BetaTesterRecord {
   id: string;
+  referenceCode: string;
   fullName: string;
   email: string;
   emailCanonical: string;
@@ -38,12 +25,27 @@ export interface BetaTesterRecord {
   updatedAt: string;
   adminNotes: string;
   invitedAt: string | null;
-  notificationStatus: BetaNotificationStatus;
+  notificationStatus: NotificationStatus;
   notificationError: string;
   notificationAttempts: number;
   lastNotificationAt: string | null;
   applicantEmailStatus: BetaApplicantEmailStatus;
-  source: 'worker' | 'web';
+  source: string;
+}
+
+type NotificationStatus = BetaNotificationStatus;
+
+export interface BetaAuditLogRecord {
+  id: string;
+  actorEmail: string;
+  actorProvider: string;
+  action: string;
+  targetApplicationId: string | null;
+  previousStatus: string | null;
+  nextStatus: string | null;
+  summary: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
 }
 
 export interface BetaRegistrationInput {
@@ -64,8 +66,28 @@ export interface BetaRegistrationResponse {
   code?: string;
   message?: string;
   error?: string;
+  referenceCode?: string;
+  statusToken?: string;
+  status?: BetaTesterStatus;
+  statusLabel?: string;
+  manualGooglePlayNotice?: string;
   fieldErrors?: Record<string, string>;
   notificationStatus?: BetaNotificationStatus;
+}
+
+export interface BetaApplicationStatusResponse {
+  ok: boolean;
+  found?: boolean;
+  code?: string;
+  message?: string;
+  error?: string;
+  referenceCode?: string;
+  status?: BetaTesterStatus;
+  statusLabel?: string;
+  submittedAt?: string;
+  updatedAt?: string;
+  invitedAt?: string | null;
+  manualGooglePlayNotice?: string;
 }
 
 export interface BetaStats {
@@ -85,14 +107,16 @@ export interface AdminListResult {
   stats: BetaStats;
   countries: string[];
   emailConfigured: boolean;
-  backendMode: 'worker' | 'firestore-fallback';
+  backendMode: 'worker';
 }
 
 export function normalizeGmailInput(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
-export function validateGmailAddress(raw: string): { valid: true; normalized: string } | { valid: false; error: string } {
+export function validateGmailAddress(
+  raw: string
+): { valid: true; normalized: string } | { valid: false; error: string } {
   const normalized = normalizeGmailInput(raw);
   if (
     normalized.length < BLUEPRINT_LIMITS.gmail.min ||
@@ -164,6 +188,18 @@ export function validateBetaForm(input: BetaRegistrationInput): Record<string, s
   return errors;
 }
 
+function apiUrl(path: string): string {
+  return `${CLOSED_BETA_CONFIG.apiEndpoint}${path}`;
+}
+
+async function getBearerHeader(user: User): Promise<Record<string, string>> {
+  const token = await user.getIdToken(false);
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+}
+
 export async function submitBetaApplication(
   input: BetaRegistrationInput
 ): Promise<BetaRegistrationResponse> {
@@ -172,12 +208,12 @@ export async function submitBetaApplication(
       ok: false,
       code: 'BACKEND_NOT_CONFIGURED',
       error:
-        'The Closed Beta registration backend is not configured yet. Deploy the veyra-beta-api Cloudflare Worker and set VITE_BETA_API_ENDPOINT to enable live submissions.',
+        'The Closed Beta registration API is not configured yet. Deploy the veyra-beta-api Cloudflare Worker and set VITE_BETA_API_ENDPOINT to enable live submissions.',
     };
   }
 
   try {
-    const response = await fetch(`${CLOSED_BETA_CONFIG.apiEndpoint}/api/beta/register`, {
+    const response = await fetch(apiUrl('/v1/beta/register'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -197,7 +233,7 @@ export async function submitBetaApplication(
     });
 
     const data = (await response.json().catch(() => ({}))) as BetaRegistrationResponse;
-    if (!response.ok) {
+    if (!response.ok || !data.ok) {
       return {
         ok: false,
         code: data.code || `HTTP_${response.status}`,
@@ -211,6 +247,11 @@ export async function submitBetaApplication(
     return {
       ok: true,
       message: data.message || CLOSED_BETA_CONFIG.successMessage,
+      referenceCode: data.referenceCode,
+      statusToken: data.statusToken,
+      status: data.status,
+      statusLabel: data.statusLabel,
+      manualGooglePlayNotice: data.manualGooglePlayNotice,
       notificationStatus: data.notificationStatus,
     };
   } catch {
@@ -218,20 +259,69 @@ export async function submitBetaApplication(
       ok: false,
       code: 'NETWORK_ERROR',
       error:
-        'Unable to reach the Closed Beta registration server. Check your internet connection and try again.',
+        'Unable to reach the Closed Beta registration API. Check your internet connection and click Retry.',
     };
   }
 }
 
-function timestampToIso(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (value && typeof value === 'object' && 'toDate' in value) {
-    const ts = value as Timestamp;
-    if (typeof ts.toDate === 'function') {
-      return ts.toDate().toISOString();
-    }
+export async function checkBetaApplicationStatus(params: {
+  email: string;
+  referenceCode: string;
+}): Promise<BetaApplicationStatusResponse> {
+  if (!CLOSED_BETA_CONFIG.isConfigured) {
+    return {
+      ok: false,
+      code: 'BACKEND_NOT_CONFIGURED',
+      error:
+        'Status checks require the deployed veyra-beta-api Worker (VITE_BETA_API_ENDPOINT).',
+    };
   }
-  return new Date(0).toISOString();
+
+  const emailCheck = validateGmailAddress(params.email);
+  if (!emailCheck.valid) {
+    return { ok: false, code: 'VALIDATION_ERROR', error: emailCheck.error };
+  }
+
+  const ref = params.referenceCode.trim().toUpperCase();
+  if (!/^VEYRA-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(ref)) {
+    return {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      error: 'Enter a valid reference code (format: VEYRA-XXXXX-XXXXX).',
+    };
+  }
+
+  try {
+    const url = new URL(apiUrl('/v1/beta/application-status'));
+    url.searchParams.set('email', emailCheck.normalized);
+    url.searchParams.set('reference', ref);
+
+    const response = await fetch(url.toString(), { method: 'GET' });
+    const data = (await response.json().catch(() => ({}))) as BetaApplicationStatusResponse;
+    if (response.status === 404) {
+      return {
+        ok: true,
+        found: false,
+        message:
+          data.message ||
+          'No matching Closed Beta application was found for that Gmail address and reference code.',
+      };
+    }
+    if (!response.ok || !data.ok) {
+      return {
+        ok: false,
+        code: data.code || `HTTP_${response.status}`,
+        error: data.error || 'Unable to check application status right now.',
+      };
+    }
+    return data;
+  } catch {
+    return {
+      ok: false,
+      code: 'NETWORK_ERROR',
+      error: 'Unable to reach the status API right now. Please try again shortly.',
+    };
+  }
 }
 
 export function computeBetaStats(records: BetaTesterRecord[]): BetaStats {
@@ -252,12 +342,12 @@ export function computeBetaStats(records: BetaTesterRecord[]): BetaStats {
   return stats;
 }
 
-async function getBearerHeader(user: User): Promise<Record<string, string>> {
-  const token = await user.getIdToken(false);
-  return {
-    Authorization: `Bearer ${token}`,
-    'Content-Type': 'application/json',
-  };
+function assertConfigured(): void {
+  if (!CLOSED_BETA_CONFIG.isConfigured) {
+    throw new Error(
+      'The Closed Beta API is not configured yet. Deploy veyra-beta-api and set VITE_BETA_API_ENDPOINT.'
+    );
+  }
 }
 
 export async function adminFetchBetaTesters(
@@ -271,110 +361,78 @@ export async function adminFetchBetaTesters(
     pageSize?: number;
   }
 ): Promise<AdminListResult> {
-  if (CLOSED_BETA_CONFIG.isConfigured) {
-    const url = new URL(`${CLOSED_BETA_CONFIG.apiEndpoint}/api/admin/beta-testers`);
-    if (params.status && params.status !== 'all') url.searchParams.set('status', params.status);
-    if (params.country && params.country !== 'all') url.searchParams.set('country', params.country);
-    if (params.search?.trim()) url.searchParams.set('search', params.search.trim());
-    if (params.sort) url.searchParams.set('sort', params.sort);
-    url.searchParams.set('page', String(params.page || 1));
-    url.searchParams.set('pageSize', String(params.pageSize || 25));
+  assertConfigured();
+  const url = new URL(apiUrl('/v1/beta/admin/applications'));
+  if (params.status && params.status !== 'all') url.searchParams.set('status', params.status);
+  if (params.country && params.country !== 'all') url.searchParams.set('country', params.country);
+  if (params.search?.trim()) url.searchParams.set('search', params.search.trim());
+  if (params.sort) url.searchParams.set('sort', params.sort);
+  url.searchParams.set('page', String(params.page || 1));
+  url.searchParams.set('pageSize', String(params.pageSize || 25));
 
-    const res = await fetch(url.toString(), {
-      method: 'GET',
-      headers: await getBearerHeader(user),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-      items?: BetaTesterRecord[];
-      totalFiltered?: number;
-      stats?: BetaStats;
-      countries?: string[];
-      emailConfigured?: boolean;
-    };
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || `Failed to load applications (HTTP ${res.status}).`);
-    }
-    return {
-      items: data.items || [],
-      totalFiltered: data.totalFiltered ?? (data.items?.length || 0),
-      stats: data.stats || computeBetaStats(data.items || []),
-      countries: data.countries || [],
-      emailConfigured: Boolean(data.emailConfigured),
-      backendMode: 'worker',
-    };
+  const res = await fetch(url.toString(), {
+    method: 'GET',
+    headers: await getBearerHeader(user),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    items?: BetaTesterRecord[];
+    totalFiltered?: number;
+    stats?: BetaStats;
+    countries?: string[];
+    emailConfigured?: boolean;
+  };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Failed to load applications (HTTP ${res.status}).`);
   }
+  return {
+    items: data.items || [],
+    totalFiltered: data.totalFiltered ?? (data.items?.length || 0),
+    stats: data.stats || computeBetaStats(data.items || []),
+    countries: data.countries || [],
+    emailConfigured: Boolean(data.emailConfigured),
+    backendMode: 'worker',
+  };
+}
 
-  // Fallback when Worker URL isn't configured yet: still enforced server-side by firestore.rules `isAdmin()`
-  try {
-    const snapshot = await getDocs(query(collection(db, COLLECTION_NAME), limit(500)));
-    const all: BetaTesterRecord[] = snapshot.docs.map((docSnap) => {
-      const d = docSnap.data();
-      return {
-        id: String(d.id || docSnap.id),
-        fullName: String(d.fullName || ''),
-        email: String(d.email || ''),
-        emailCanonical: String(d.emailCanonical || ''),
-        country: String(d.country || ''),
-        deviceManufacturer: String(d.deviceManufacturer || ''),
-        deviceModel: String(d.deviceModel || ''),
-        androidVersion: String(d.androidVersion || ''),
-        testingAgreement: d.testingAgreement === true,
-        additionalFeedback: String(d.additionalFeedback || ''),
-        status: (d.status as BetaTesterStatus) || 'pending',
-        createdAt: timestampToIso(d.createdAt),
-        updatedAt: timestampToIso(d.updatedAt),
-        adminNotes: String(d.adminNotes || ''),
-        invitedAt: d.invitedAt ? timestampToIso(d.invitedAt) : null,
-        notificationStatus: (d.notificationStatus as BetaNotificationStatus) || 'not_configured',
-        notificationError: String(d.notificationError || ''),
-        notificationAttempts: Number(d.notificationAttempts || 0),
-        lastNotificationAt: d.lastNotificationAt ? timestampToIso(d.lastNotificationAt) : null,
-        applicantEmailStatus: (d.applicantEmailStatus as BetaApplicantEmailStatus) || 'skipped',
-        source: d.source === 'web' ? 'web' : 'worker',
-      };
-    });
-
-    const stats = computeBetaStats(all);
-    const countries = Array.from(new Set(all.map((r) => r.country).filter(Boolean))).sort();
-    const search = (params.search || '').trim().toLowerCase();
-    const filtered = all.filter((r) => {
-      if (params.status && params.status !== 'all' && r.status !== params.status) return false;
-      if (
-        params.country &&
-        params.country !== 'all' &&
-        r.country.toLowerCase() !== params.country.toLowerCase()
-      ) {
-        return false;
-      }
-      if (search) {
-        const hay = `${r.fullName} ${r.email} ${r.deviceManufacturer} ${r.deviceModel}`.toLowerCase();
-        if (!hay.includes(search)) return false;
-      }
-      return true;
-    });
-
-    filtered.sort((a, b) => {
-      const diff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
-      return params.sort === 'oldest' ? -diff : diff;
-    });
-
-    const page = Math.max(1, params.page || 1);
-    const pageSize = Math.max(1, params.pageSize || 25);
-    const start = (page - 1) * pageSize;
-
-    return {
-      items: filtered.slice(start, start + pageSize),
-      totalFiltered: filtered.length,
-      stats,
-      countries,
-      emailConfigured: false,
-      backendMode: 'firestore-fallback',
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
+export async function adminFetchBetaStats(user: User): Promise<BetaStats> {
+  assertConfigured();
+  const res = await fetch(apiUrl('/v1/beta/admin/stats'), {
+    method: 'GET',
+    headers: await getBearerHeader(user),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    stats?: BetaStats;
+  };
+  if (!res.ok || !data.ok || !data.stats) {
+    throw new Error(data.error || `Failed to load beta statistics (HTTP ${res.status}).`);
   }
+  return data.stats;
+}
+
+export async function adminFetchAuditLogs(
+  user: User,
+  limit = 50
+): Promise<BetaAuditLogRecord[]> {
+  assertConfigured();
+  const url = new URL(apiUrl('/v1/beta/admin/audit-logs'));
+  url.searchParams.set('limit', String(limit));
+  const res = await fetch(url.toString(), {
+    method: 'GET',
+    headers: await getBearerHeader(user),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    items?: BetaAuditLogRecord[];
+  };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Failed to load audit logs (HTTP ${res.status}).`);
+  }
+  return data.items || [];
 }
 
 export async function adminUpdateBetaTester(
@@ -382,66 +440,32 @@ export async function adminUpdateBetaTester(
   testerId: string,
   updates: { status?: BetaTesterStatus; adminNotes?: string }
 ): Promise<BetaTesterRecord | null> {
-  if (CLOSED_BETA_CONFIG.isConfigured) {
-    const res = await fetch(
-      `${CLOSED_BETA_CONFIG.apiEndpoint}/api/admin/beta-testers/${encodeURIComponent(testerId)}`,
-      {
-        method: 'PATCH',
-        headers: await getBearerHeader(user),
-        body: JSON.stringify(updates),
-      }
-    );
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-      item?: BetaTesterRecord;
-    };
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || `Update failed (HTTP ${res.status}).`);
-    }
-    return data.item || null;
-  }
-
-  const payload: Record<string, unknown> = {
-    updatedAt: serverTimestamp(),
+  assertConfigured();
+  const res = await fetch(apiUrl(`/v1/beta/admin/applications/${encodeURIComponent(testerId)}`), {
+    method: 'PATCH',
+    headers: await getBearerHeader(user),
+    body: JSON.stringify(updates),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    item?: BetaTesterRecord;
   };
-  if (updates.status !== undefined) {
-    payload.status = updates.status;
-    if (updates.status === 'invited') {
-      payload.invitedAt = serverTimestamp();
-    }
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Update failed (HTTP ${res.status}).`);
   }
-  if (updates.adminNotes !== undefined) {
-    payload.adminNotes = updates.adminNotes.trim().slice(0, BLUEPRINT_LIMITS.betaAdminNotes.max);
-  }
-  try {
-    await updateDoc(doc(db, COLLECTION_NAME, testerId), payload);
-    return null;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `${COLLECTION_NAME}/${testerId}`);
-  }
+  return data.item || null;
 }
 
 export async function adminDeleteBetaTester(user: User, testerId: string): Promise<void> {
-  if (CLOSED_BETA_CONFIG.isConfigured) {
-    const res = await fetch(
-      `${CLOSED_BETA_CONFIG.apiEndpoint}/api/admin/beta-testers/${encodeURIComponent(testerId)}`,
-      {
-        method: 'DELETE',
-        headers: await getBearerHeader(user),
-      }
-    );
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || `Delete failed (HTTP ${res.status}).`);
-    }
-    return;
-  }
-
-  try {
-    await deleteDoc(doc(db, COLLECTION_NAME, testerId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `${COLLECTION_NAME}/${testerId}`);
+  assertConfigured();
+  const res = await fetch(apiUrl(`/v1/beta/admin/applications/${encodeURIComponent(testerId)}`), {
+    method: 'DELETE',
+    headers: await getBearerHeader(user),
+  });
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Delete failed (HTTP ${res.status}).`);
   }
 }
 
@@ -449,13 +473,9 @@ export async function adminRetryNotification(
   user: User,
   testerId: string
 ): Promise<{ item: BetaTesterRecord; status: BetaNotificationStatus; error: string }> {
-  if (!CLOSED_BETA_CONFIG.isConfigured) {
-    throw new Error(
-      'Retrying email notifications requires the deployed veyra-beta-api Cloudflare Worker (VITE_BETA_API_ENDPOINT).'
-    );
-  }
+  assertConfigured();
   const res = await fetch(
-    `${CLOSED_BETA_CONFIG.apiEndpoint}/api/admin/beta-testers/${encodeURIComponent(testerId)}/retry-notification`,
+    apiUrl(`/v1/beta/admin/applications/${encodeURIComponent(testerId)}/retry-notification`),
     {
       method: 'POST',
       headers: await getBearerHeader(user),
@@ -488,6 +508,7 @@ function escapeCsvCell(value: string): string {
 export function buildClientCsv(records: BetaTesterRecord[]): string {
   const headers = [
     'ID',
+    'Reference Code',
     'Full Name',
     'Gmail Address',
     'Country',
@@ -506,6 +527,7 @@ export function buildClientCsv(records: BetaTesterRecord[]): string {
   const rows = records.map((r) =>
     [
       r.id,
+      r.referenceCode,
       r.fullName,
       r.email,
       r.country,
@@ -535,28 +557,25 @@ export async function adminExportCsv(
     country?: string;
     search?: string;
     sort?: 'newest' | 'oldest';
-    fallbackRecords: BetaTesterRecord[];
   }
 ): Promise<string> {
-  if (CLOSED_BETA_CONFIG.isConfigured) {
-    const res = await fetch(`${CLOSED_BETA_CONFIG.apiEndpoint}/api/admin/beta-testers/export`, {
-      method: 'POST',
-      headers: await getBearerHeader(user),
-      body: JSON.stringify({
-        ids: options.ids && options.ids.length > 0 ? options.ids : undefined,
-        status: options.status,
-        country: options.country,
-        search: options.search,
-        sort: options.sort,
-      }),
-    });
-    if (!res.ok) {
-      const errData = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errData.error || `Export failed (HTTP ${res.status}).`);
-    }
-    return res.text();
+  assertConfigured();
+  const res = await fetch(apiUrl('/v1/beta/admin/applications/export'), {
+    method: 'POST',
+    headers: await getBearerHeader(user),
+    body: JSON.stringify({
+      ids: options.ids && options.ids.length > 0 ? options.ids : undefined,
+      status: options.status,
+      country: options.country,
+      search: options.search,
+      sort: options.sort,
+    }),
+  });
+  if (!res.ok) {
+    const errData = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errData.error || `Export failed (HTTP ${res.status}).`);
   }
-  return buildClientCsv(options.fallbackRecords);
+  return res.text();
 }
 
 export function triggerCsvDownload(csv: string, filename: string): void {

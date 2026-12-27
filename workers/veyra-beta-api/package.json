@@ -1,14 +1,17 @@
 {
   "name": "veyra-beta-api",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Workers Free-compatible Closed Beta registration, email notification, and admin API for VEYRA Browser.",
+  "description": "Cloudflare Workers + D1 Closed Beta registration, status lookup, audit logging, and admin API for VEYRA Browser.",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "lint": "tsc --noEmit",
-    "check": "tsc --noEmit && wrangler deploy --dry-run"
+    "check": "tsc --noEmit && wrangler deploy --dry-run",
+    "db:create": "wrangler d1 create veyra-beta-db",
+    "db:migrate:local": "wrangler d1 migrations apply veyra-beta-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply veyra-beta-db --remote"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250214.0",
