@@ -1,4 +1,4 @@
-name: Deploy VEYRA Closed Beta API
+name: Deploy VEYRA Beta API
 
 on:
   push:
@@ -8,6 +8,12 @@ on:
       - 'workers/veyra-beta-api/**'
       - '.github/workflows/deploy-beta-api.yml'
   workflow_dispatch:
+    inputs:
+      apply_d1_migrations:
+        description: 'Apply pending non-destructive D1 migrations to veyra-beta-db (--remote)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +24,8 @@ concurrency:
 
 jobs:
   deploy:
-    name: Typecheck, Migrate D1, Deploy & Verify Worker
+    name: Validate, Deploy & Verify veyra-beta-api
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,107 +40,152 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Validate required GitHub secrets and D1 config
+      - name: Validate required GitHub Actions secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          set -euo pipefail
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "ERROR: Missing GitHub repository secret CLOUDFLARE_API_TOKEN"
+            echo "::error::Missing required GitHub repository secret: CLOUDFLARE_API_TOKEN"
             exit 1
           fi
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "ERROR: Missing GitHub repository secret CLOUDFLARE_ACCOUNT_ID"
+            echo "::error::Missing required GitHub repository secret: CLOUDFLARE_ACCOUNT_ID"
             exit 1
           fi
-          if grep -q "REPLACE_WITH_VEYRA_BETA_DB_ID" wrangler.toml; then
-            echo "ERROR: Replace REPLACE_WITH_VEYRA_BETA_DB_ID in workers/veyra-beta-api/wrangler.toml with the real D1 database_id for veyra-beta-db before deploying."
-            exit 1
-          fi
+          echo "Required Cloudflare secret names are present."
 
-      - name: Install dependencies
+      - name: Validate Wrangler and D1 binding configuration
         run: |
+          set -euo pipefail
+          test -f wrangler.toml || { echo "::error::Missing workers/veyra-beta-api/wrangler.toml"; exit 1; }
+          test -f src/index.ts || { echo "::error::Missing Worker entrypoint src/index.ts"; exit 1; }
+          grep -Eq '^name\s*=\s*"veyra-beta-api"' wrangler.toml || {
+            echo "::error::wrangler.toml must target Worker name 'veyra-beta-api' only."
+            exit 1
+          }
+          grep -Eq '^binding\s*=\s*"BETA_DB"' wrangler.toml || {
+            echo "::error::wrangler.toml is missing D1 binding 'BETA_DB'."
+            exit 1
+          }
+          grep -Eq '^database_name\s*=\s*"veyra-beta-db"' wrangler.toml || {
+            echo "::error::wrangler.toml is missing D1 database_name 'veyra-beta-db'."
+            exit 1
+          }
+          if grep -q "REPLACE_WITH_VEYRA_BETA_DB_ID" wrangler.toml; then
+            echo "::error::Placeholder database_id found in wrangler.toml. Replace REPLACE_WITH_VEYRA_BETA_DB_ID with the actual Cloudflare D1 database ID for veyra-beta-db before deploying."
+            exit 1
+          fi
+          echo "Wrangler config and D1 binding checks passed."
+
+      - name: Install Worker dependencies
+        run: |
+          set -euo pipefail
           if [ -f package-lock.json ]; then
+            echo "Lockfile found; installing with npm ci."
             npm ci
           else
-            npm install
+            echo "::warning::workers/veyra-beta-api/package-lock.json is missing; running npm install. Commit a lockfile for reproducible builds."
+            npm install --no-audit --no-fund
           fi
 
       - name: Typecheck Worker
         run: npm run lint
 
-      - name: Apply D1 database migrations
+      - name: Validate Worker bundle (dry run)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler d1 migrations apply veyra-beta-db --remote
+        run: npx wrangler deploy --config wrangler.toml --dry-run
 
-      - name: Deploy Cloudflare Worker
-        id: deploy
+      - name: Check pending remote D1 migrations (read-only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations list veyra-beta-db --remote --config wrangler.toml
+
+      - name: Apply remote D1 migrations (manual opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          # Secrets (RESEND_API_KEY, EMAIL_FROM, TURNSTILE_SECRET_KEY, RATE_LIMIT_SALT)
-          # must remain Cloudflare Worker secrets via `npx wrangler secret put`.
-          npx wrangler deploy 2>&1 | tee /tmp/wrangler-deploy.log
+          echo "Applying pending D1 migrations to veyra-beta-db (--remote)..."
+          npx wrangler d1 migrations apply veyra-beta-db --remote --config wrangler.toml
 
-          WORKER_URL=$(grep -Eo 'https://veyra-beta[a-zA-Z0-9._-]*\.workers\.dev' /tmp/wrangler-deploy.log | tail -n 1 || true)
-          rm -f /tmp/wrangler-deploy.log
-
-          if [ -z "$WORKER_URL" ]; then
-            echo "ERROR: Could not extract deployed workers.dev URL from Wrangler output."
-            exit 1
-          fi
-
-          echo "worker_url=$WORKER_URL" >> "$GITHUB_OUTPUT"
-          echo "Deployed Worker URL: $WORKER_URL"
-
-      - name: Verify deployed /health endpoint
+      - name: Deploy veyra-beta-api Worker
         env:
-          WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          HEALTH_URL="${WORKER_URL}/health"
+          # Only deploys veyra-beta-api; does not modify frontend or any other Worker.
+          # Private runtime secrets (RESEND_API_KEY, EMAIL_FROM, RATE_LIMIT_SALT)
+          # must be configured via `npx wrangler secret put`.
+          npx wrangler deploy --config wrangler.toml
+
+      - name: Verify production health endpoint
+        env:
+          HEALTH_URL: 'https://veyra-beta.auralearning.workers.dev/health'
+        run: |
+          set -euo pipefail
           MAX_ATTEMPTS=6
           ATTEMPT=1
 
           while [ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]; do
             echo "Health check attempt ${ATTEMPT}/${MAX_ATTEMPTS}: GET ${HEALTH_URL}"
-            BODY_FILE="/tmp/health-response.json"
+            BODY_FILE="/tmp/veyra-beta-health.txt"
             HTTP_STATUS=$(curl -sS -o "$BODY_FILE" -w "%{http_code}" --max-time 15 "$HEALTH_URL" || echo "000")
 
             if [ "$HTTP_STATUS" = "200" ]; then
               if node -e '
                 const fs = require("fs");
-                const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-                if (data && data.ok === true && data.service === "veyra-beta-api" && data.storage === "cloudflare-d1") {
-                  console.log("Health check passed:", JSON.stringify({
-                    ok: data.ok,
-                    service: data.service,
-                    storage: data.storage,
-                    databaseConnected: data.databaseConnected,
-                    schemaReady: data.schemaReady,
-                    emailConfigured: data.emailConfigured,
-                    googleOAuthConfigured: data.googleOAuthConfigured,
-                    firebaseAuthConfigured: data.firebaseAuthConfigured
-                  }));
-                  process.exit(0);
+                const raw = fs.readFileSync(process.argv[1], "utf8").trim();
+                let data;
+                try {
+                  data = JSON.parse(raw);
+                } catch {
+                  console.error("ERROR: Expected JSON from /health but received:", raw.slice(0, 200));
+                  process.exit(1);
                 }
-                console.error("ERROR: Unexpected health payload:", JSON.stringify(data));
-                process.exit(1);
+                if (data.service !== "veyra-beta-api") {
+                  console.error("ERROR: Unexpected service identity:", data.service);
+                  process.exit(1);
+                }
+                if (data.ok !== true || data.databaseConnected !== true || data.schemaReady !== true) {
+                  console.error("ERROR: Worker responded but D1 health check failed:", JSON.stringify({
+                    ok: data.ok,
+                    databaseConnected: data.databaseConnected,
+                    schemaReady: data.schemaReady
+                  }));
+                  process.exit(1);
+                }
+                console.log("Health check passed:", JSON.stringify({
+                  ok: data.ok,
+                  service: data.service,
+                  storage: data.storage,
+                  databaseConnected: data.databaseConnected,
+                  schemaReady: data.schemaReady,
+                  emailConfigured: data.emailConfigured,
+                  firebaseAuthConfigured: data.firebaseAuthConfigured,
+                  googleOAuthConfigured: data.googleOAuthConfigured
+                }));
               ' "$BODY_FILE"; then
                 rm -f "$BODY_FILE"
                 exit 0
               fi
+            else
+              echo "Attempt ${ATTEMPT} returned HTTP ${HTTP_STATUS}."
             fi
 
-            echo "Attempt ${ATTEMPT} returned HTTP ${HTTP_STATUS}; retrying in 5s..."
             rm -f "$BODY_FILE"
             ATTEMPT=$((ATTEMPT + 1))
-            sleep 5
+            if [ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]; then
+              sleep 5
+            fi
           done
 
-          echo "ERROR: /health verification failed after ${MAX_ATTEMPTS} attempts."
+          echo "::error::Health verification failed against ${HEALTH_URL} after ${MAX_ATTEMPTS} attempts."
           exit 1

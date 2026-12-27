@@ -35,5 +35,4 @@ ADMIN_SESSION_TTL_HOURS = "12"
 # Store ALL private secrets ONLY via `npx wrangler secret put <NAME>` (never in git or frontend):
 #   npx wrangler secret put RESEND_API_KEY
 #   npx wrangler secret put EMAIL_FROM            # e.g. "VEYRA Browser <noreply@auracommunityact.me>"
-#   npx wrangler secret put TURNSTILE_SECRET_KEY  # Optional Cloudflare Turnstile secret
 #   npx wrangler secret put RATE_LIMIT_SALT       # Optional random salt for hashing IPs

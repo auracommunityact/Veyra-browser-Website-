@@ -669,23 +669,15 @@ const rawBetaApiEndpoint =
     ? import.meta.env.VITE_BETA_API_ENDPOINT.trim().replace(/\/+$/, '')
     : '';
 
-const rawTurnstileSiteKey =
-  typeof import.meta !== 'undefined' &&
-  import.meta.env &&
-  typeof import.meta.env.VITE_TURNSTILE_SITE_KEY === 'string'
-    ? import.meta.env.VITE_TURNSTILE_SITE_KEY.trim()
-    : '';
-
 /**
  * Closed Beta Tester Registration & Admin API configuration.
  * Set VITE_BETA_API_ENDPOINT to the deployed `veyra-beta-api` Cloudflare Worker origin
- * (e.g. https://veyra-beta-api.<subdomain>.workers.dev).
+ * (no trailing slash).
  * Never store private email keys or service-account credentials in VITE_* variables.
  */
 export const CLOSED_BETA_CONFIG = {
   apiEndpoint: rawBetaApiEndpoint,
   isConfigured: rawBetaApiEndpoint.length > 0,
-  turnstileSiteKey: rawTurnstileSiteKey,
   routePath: '/closed-beta/',
   adminRoutePath: '/admin/beta-testers/',
   successMessage:

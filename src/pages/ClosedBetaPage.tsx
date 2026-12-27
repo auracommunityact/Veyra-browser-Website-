@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
@@ -40,23 +40,6 @@ interface ClosedBetaPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        container: HTMLElement,
-        options: {
-          sitekey: string;
-          theme?: 'dark' | 'light' | 'auto';
-          callback?: (token: string) => void;
-          'expired-callback'?: () => void;
-        }
-      ) => string;
-      reset?: (widgetId: string) => void;
-    };
-  }
-}
-
 const INITIAL_FORM: BetaRegistrationInput = {
   fullName: '',
   email: '',
@@ -67,13 +50,10 @@ const INITIAL_FORM: BetaRegistrationInput = {
   testingAgreement: false,
   additionalFeedback: '',
   website: '',
-  turnstileToken: '',
 };
 
 export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) => {
   const formRef = useRef<HTMLDivElement | null>(null);
-  const turnstileRef = useRef<HTMLDivElement | null>(null);
-  const turnstileWidgetId = useRef<string | null>(null);
 
   const [form, setForm] = useState<BetaRegistrationInput>(INITIAL_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -92,51 +72,6 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
   const [statusRef, setStatusRef] = useState('');
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusResult, setStatusResult] = useState<BetaApplicationStatusResponse | null>(null);
-
-  useEffect(() => {
-    const siteKey = CLOSED_BETA_CONFIG.turnstileSiteKey;
-    if (!siteKey || !turnstileRef.current) return;
-
-    const mountWidget = () => {
-      if (!window.turnstile || !turnstileRef.current || turnstileWidgetId.current) return;
-      turnstileWidgetId.current = window.turnstile.render(turnstileRef.current, {
-        sitekey: siteKey,
-        theme: 'dark',
-        callback: (token: string) => {
-          setForm((prev) => ({ ...prev, turnstileToken: token }));
-          setFieldErrors((prev) => {
-            const next = { ...prev };
-            delete next.turnstileToken;
-            return next;
-          });
-        },
-        'expired-callback': () => {
-          setForm((prev) => ({ ...prev, turnstileToken: '' }));
-        },
-      });
-    };
-
-    if (window.turnstile) {
-      mountWidget();
-      return;
-    }
-
-    const existingScript = document.querySelector<HTMLScriptElement>(
-      'script[data-veyra-turnstile="true"]'
-    );
-    if (!existingScript) {
-      const script = document.createElement('script');
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async = true;
-      script.defer = true;
-      script.dataset.veyraTurnstile = 'true';
-      script.onload = mountWidget;
-      document.head.appendChild(script);
-    } else {
-      existingScript.addEventListener('load', mountWidget);
-      return () => existingScript.removeEventListener('load', mountWidget);
-    }
-  }, []);
 
   const scrollToForm = () => {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -163,9 +98,6 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
     setSubmitError(null);
     setCanRetry(false);
     const errors = validateBetaForm(form);
-    if (CLOSED_BETA_CONFIG.turnstileSiteKey && !form.turnstileToken) {
-      errors.turnstileToken = 'Please complete the human verification challenge.';
-    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -179,10 +111,6 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
         setSubmitError(res.error || 'Could not submit your application.');
         setCanRetry(res.code === 'NETWORK_ERROR' || res.code === 'DATABASE_UNAVAILABLE' || res.code === 'DATABASE_ERROR');
-        if (turnstileWidgetId.current && window.turnstile?.reset) {
-          window.turnstile.reset(turnstileWidgetId.current);
-          setForm((prev) => ({ ...prev, turnstileToken: '' }));
-        }
         return;
       }
 
@@ -665,16 +593,6 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                     <p className="text-xs text-rose-300 pl-7">{fieldErrors.testingAgreement}</p>
                   )}
                 </div>
-
-                {/* Optional Cloudflare Turnstile widget (only if site key configured) */}
-                {CLOSED_BETA_CONFIG.turnstileSiteKey && (
-                  <div className="space-y-1.5">
-                    <div ref={turnstileRef} />
-                    {fieldErrors.turnstileToken && (
-                      <p className="text-xs text-rose-300">{fieldErrors.turnstileToken}</p>
-                    )}
-                  </div>
-                )}
 
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <button

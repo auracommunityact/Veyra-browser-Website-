@@ -15,7 +15,6 @@ export interface SanitizedRegistration {
   testingAgreement: boolean;
   additionalFeedback: string;
   website: string;
-  turnstileToken: string;
 }
 
 export function sanitizeSingleLine(value: unknown, maxLen: number): string {
@@ -61,8 +60,6 @@ export function validateRegistrationPayload(body: unknown): {
   const additionalFeedback = sanitizeMultiline(record.additionalFeedback, 2000);
   const testingAgreement = record.testingAgreement === true;
   const website = typeof record.website === 'string' ? record.website.trim().slice(0, 200) : '';
-  const turnstileToken =
-    typeof record.turnstileToken === 'string' ? record.turnstileToken.trim().slice(0, 2048) : '';
 
   const fieldErrors: Record<string, string> = {};
 
@@ -105,7 +102,6 @@ export function validateRegistrationPayload(body: unknown): {
       testingAgreement,
       additionalFeedback,
       website,
-      turnstileToken,
     },
   };
 }

@@ -58,7 +58,6 @@ export interface BetaRegistrationInput {
   testingAgreement: boolean;
   additionalFeedback: string;
   website?: string; // honeypot
-  turnstileToken?: string;
 }
 
 export interface BetaRegistrationResponse {
@@ -228,7 +227,6 @@ export async function submitBetaApplication(
         testingAgreement: input.testingAgreement,
         additionalFeedback: input.additionalFeedback.trim(),
         website: input.website || '',
-        turnstileToken: input.turnstileToken || '',
       }),
     });
 

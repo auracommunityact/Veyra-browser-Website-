@@ -23,30 +23,6 @@ const SUCCESS_MESSAGE =
 const MANUAL_PLAY_NOTICE =
   'Approval does not automatically grant Google Play testing access. Google Play Console enrollment is completed manually by an administrator.';
 
-async function verifyTurnstileToken(
-  token: string,
-  secret: string,
-  ip: string | null
-): Promise<boolean> {
-  if (!token) return false;
-  try {
-    const formData = new FormData();
-    formData.append('secret', secret);
-    formData.append('response', token);
-    if (ip) formData.append('remoteip', ip);
-
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body: formData,
-    });
-    if (!res.ok) return false;
-    const result = (await res.json()) as { success?: boolean };
-    return result.success === true;
-  } catch {
-    return false;
-  }
-}
-
 function isUniqueConstraintError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return msg.toLowerCase().includes('unique constraint') || msg.toLowerCase().includes('sqlite_constraint');
@@ -79,7 +55,6 @@ export async function handleHealth(env: Env, corsOrigin: string | null): Promise
       databaseConnected,
       schemaReady,
       emailConfigured: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
-      turnstileEnabled: Boolean(env.TURNSTILE_SECRET_KEY),
       googleOAuthConfigured: Boolean((env.GOOGLE_OAUTH_CLIENT_ID || '').trim()),
       firebaseAuthConfigured: Boolean((env.FIREBASE_PROJECT_ID || '').trim()),
       timestamp: new Date().toISOString(),
@@ -179,27 +154,6 @@ export async function handleRegister(
       400,
       corsOrigin
     );
-  }
-
-  // Optional Cloudflare Turnstile verification
-  if (env.TURNSTILE_SECRET_KEY) {
-    const validHuman = await verifyTurnstileToken(
-      payload.turnstileToken,
-      env.TURNSTILE_SECRET_KEY,
-      request.headers.get('CF-Connecting-IP')
-    );
-    if (!validHuman) {
-      return jsonResponse(
-        {
-          ok: false,
-          code: 'TURNSTILE_FAILED',
-          error: 'Human verification failed. Please complete the challenge and try again.',
-          fieldErrors: { turnstileToken: 'Please complete the human verification challenge.' },
-        },
-        400,
-        corsOrigin
-      );
-    }
   }
 
   // Deterministic ID derived from canonical Gmail for duplicate protection

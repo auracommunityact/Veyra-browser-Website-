@@ -25,7 +25,6 @@ export interface Env {
   // Secrets (configured exclusively via `wrangler secret put`)
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
-  TURNSTILE_SECRET_KEY?: string;
   RATE_LIMIT_SALT?: string;
 }
 
