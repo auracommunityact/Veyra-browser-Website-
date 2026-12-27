@@ -40,10 +40,11 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Validate required GitHub Actions secrets
+      - name: Validate required GitHub secrets and BETA_DB_ID variable
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETA_DB_ID: ${{ vars.BETA_DB_ID }}
         run: |
           set -euo pipefail
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
@@ -54,9 +55,23 @@ jobs:
             echo "::error::Missing required GitHub repository secret: CLOUDFLARE_ACCOUNT_ID"
             exit 1
           fi
-          echo "Required Cloudflare secret names are present."
+          if [ -z "$BETA_DB_ID" ]; then
+            echo "::error::Missing required GitHub repository variable: BETA_DB_ID. Set it under Settings -> Secrets and variables -> Actions -> Variables to the existing Cloudflare D1 database ID (UUID) for veyra-beta-db."
+            exit 1
+          fi
+          if echo "$BETA_DB_ID" | grep -qiE 'REPLACE|PLACEHOLDER|YOUR_'; then
+            echo "::error::BETA_DB_ID contains a placeholder value. Provide the actual Cloudflare D1 UUID for veyra-beta-db."
+            exit 1
+          fi
+          if ! echo "$BETA_DB_ID" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+            echo "::error::Invalid BETA_DB_ID format. Expected a standard Cloudflare D1 database UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)."
+            exit 1
+          fi
+          echo "Required Cloudflare secrets and BETA_DB_ID format checks passed."
 
-      - name: Validate Wrangler and D1 binding configuration
+      - name: Validate base Wrangler config and generate deployment config
+        env:
+          BETA_DB_ID: ${{ vars.BETA_DB_ID }}
         run: |
           set -euo pipefail
           test -f wrangler.toml || { echo "::error::Missing workers/veyra-beta-api/wrangler.toml"; exit 1; }
@@ -73,11 +88,29 @@ jobs:
             echo "::error::wrangler.toml is missing D1 database_name 'veyra-beta-db'."
             exit 1
           }
-          if grep -q "REPLACE_WITH_VEYRA_BETA_DB_ID" wrangler.toml; then
-            echo "::error::Placeholder database_id found in wrangler.toml. Replace REPLACE_WITH_VEYRA_BETA_DB_ID with the actual Cloudflare D1 database ID for veyra-beta-db before deploying."
-            exit 1
-          fi
-          echo "Wrangler config and D1 binding checks passed."
+          node -e '
+            const fs = require("fs");
+            const dbId = (process.env.BETA_DB_ID || "").trim();
+            const uuidRe = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+            if (!uuidRe.test(dbId)) {
+              console.error("ERROR: Invalid BETA_DB_ID UUID.");
+              process.exit(1);
+            }
+            const base = fs.readFileSync("wrangler.toml", "utf8");
+            const target = /^database_name\s*=\s*"veyra-beta-db"\s*$/m;
+            if (!target.test(base)) {
+              console.error("ERROR: Could not locate database_name = \"veyra-beta-db\" in wrangler.toml.");
+              process.exit(1);
+            }
+            // Strip any stray database_id line before injecting the validated CI value.
+            const cleaned = base.replace(/^database_id\s*=\s*".*"\s*\r?\n/gm, "");
+            const updated = cleaned.replace(
+              target,
+              `database_name = "veyra-beta-db"\ndatabase_id = "${dbId}"`
+            );
+            fs.writeFileSync("wrangler.ci.toml", updated, "utf8");
+            console.log("Generated temporary wrangler.ci.toml with BETA_DB binding for veyra-beta-db.");
+          '
 
       - name: Install Worker dependencies
         run: |
@@ -97,13 +130,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy --config wrangler.toml --dry-run
+        run: npx wrangler deploy --config wrangler.ci.toml --dry-run
 
       - name: Check pending remote D1 migrations (read-only)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler d1 migrations list veyra-beta-db --remote --config wrangler.toml
+        run: npx wrangler d1 migrations list veyra-beta-db --remote --config wrangler.ci.toml
 
       - name: Apply remote D1 migrations (manual opt-in only)
         if: github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true
@@ -113,7 +146,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Applying pending D1 migrations to veyra-beta-db (--remote)..."
-          npx wrangler d1 migrations apply veyra-beta-db --remote --config wrangler.toml
+          npx wrangler d1 migrations apply veyra-beta-db --remote --config wrangler.ci.toml
 
       - name: Deploy veyra-beta-api Worker
         env:
@@ -124,7 +157,11 @@ jobs:
           # Only deploys veyra-beta-api; does not modify frontend or any other Worker.
           # Private runtime secrets (RESEND_API_KEY, EMAIL_FROM, RATE_LIMIT_SALT)
           # must be configured via `npx wrangler secret put`.
-          npx wrangler deploy --config wrangler.toml
+          npx wrangler deploy --config wrangler.ci.toml
+
+      - name: Clean up temporary Wrangler config
+        if: always()
+        run: rm -f wrangler.ci.toml
 
       - name: Verify production health endpoint
         env:

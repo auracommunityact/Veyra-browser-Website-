@@ -34,15 +34,21 @@ Admin (requires `Authorization: Bearer <verified Google/Firebase ID token or ses
 - `POST /v1/beta/admin/applications/export` — formula-safe CSV export (records audit log)
 - `GET /v1/beta/admin/audit-logs` — recent administrative audit log entries
 
-## GitHub Actions Repository Secrets (CI/CD)
-Go to GitHub Repository → **Settings → Secrets and variables → Actions → Secrets** and add:
+## GitHub Actions Repository Secrets & Variables (CI/CD)
+Go to GitHub Repository → **Settings → Secrets and variables → Actions**:
 
+**Secrets** (under the **Secrets** tab):
 | Secret Name | Purpose |
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Scoped Cloudflare API token used by Wrangler in CI |
 | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare Account ID (found in Cloudflare Dashboard → Workers & Pages overview) |
 
-Never commit either value to the repository or expose them in logs.
+**Variables** (under the **Variables** tab):
+| Variable Name | Purpose |
+| --- | --- |
+| `BETA_DB_ID` | Existing Cloudflare D1 database ID (UUID) for `veyra-beta-db` (injected into a temporary `wrangler.ci.toml` during deployment — never hardcoded in git) |
+
+Never commit credentials to the repository or expose them in logs.
 
 ### Creating a Least-Privilege Cloudflare API Token
 1. Open Cloudflare Dashboard → **My Profile → API Tokens → Create Token**.
@@ -57,14 +63,10 @@ Never commit either value to the repository or expose them in logs.
 7. Copy the token immediately into GitHub secret `CLOUDFLARE_API_TOKEN`.
 
 ## D1 Setup & Migrations (Local vs Remote)
-1. **Create (or locate existing) `veyra-beta-db`:**
-   ```bash
-   cd workers/veyra-beta-api
-   npm install
-   npx wrangler login
-   npx wrangler d1 create veyra-beta-db   # Skip if already created; use existing database_id instead
-   ```
-   Copy the real `database_id` into `workers/veyra-beta-api/wrangler.toml`, replacing `REPLACE_WITH_VEYRA_BETA_DB_ID`. Do **not** commit a fabricated ID or recreate/delete the production database.
+1. **Locate your existing `veyra-beta-db` database ID:**
+   - Open Cloudflare Dashboard → **Storage & Databases → D1 SQL Database → `veyra-beta-db`** and copy its **Database ID** (UUID format `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`).
+   - Add it to GitHub Repository → **Settings → Secrets and variables → Actions → Variables** as **`BETA_DB_ID`**.
+   - Do **not** hardcode `database_id` in `wrangler.toml`, invent an ID, or recreate/delete the production database.
 
 2. **Local vs Remote migrations:**
    - **Local (`--local`)**: Applies SQLite migrations only to Wrangler's local `.wrangler/state` preview database on your computer. Safe for testing changes before touching production.

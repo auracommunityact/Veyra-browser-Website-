@@ -4,12 +4,12 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 # Cloudflare D1 binding.
-# After creating the database in Cloudflare (`npx wrangler d1 create veyra-beta-db`),
-# replace REPLACE_WITH_VEYRA_BETA_DB_ID with the real database_id printed by Wrangler.
+# `database_id` is intentionally NOT hardcoded in git.
+# In GitHub Actions, set repository variable `BETA_DB_ID` to the existing `veyra-beta-db`
+# D1 database ID (UUID). The deploy workflow injects it into a temporary wrangler.ci.toml.
 [[d1_databases]]
 binding = "BETA_DB"
 database_name = "veyra-beta-db"
-database_id = "REPLACE_WITH_VEYRA_BETA_DB_ID"
 migrations_dir = "migrations"
 
 [vars]
