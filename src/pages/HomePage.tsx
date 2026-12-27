@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,7 +22,6 @@ import {
   Tag,
   type LucideIcon,
 } from 'lucide-react';
-import heroBrowserImg from '../assets/images/veyra_hero_android_browser_1798362490314.jpg';
 import {
   BRAND_CONFIG,
   CLOSED_BETA_2027_SCHEDULE,
@@ -232,8 +231,6 @@ const WHY_VEYRA_BENEFITS: BenefitItem[] = [
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
-  const [heroImageFailed, setHeroImageFailed] = useState(false);
-
   const handleCustomRouteClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
     route: PageRoute,
@@ -266,97 +263,55 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           className="pointer-events-none absolute -bottom-24 -left-24 w-[420px] h-[420px] rounded-full bg-[#8B5CF6]/10 blur-[120px]"
         />
 
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-            {/* Hero Copy */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="space-y-2.5">
-                <p className="font-mono text-[11px] sm:text-xs font-medium tracking-[0.16em] uppercase text-[#38E8FF]">
-                  A PRODUCT BY AURA COMMUNITY ACT
-                </p>
-                <p className="font-display text-lg sm:text-xl font-semibold text-white/90 tracking-tight">
-                  {BRAND_CONFIG.name}
-                </p>
-              </div>
-
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-bold text-white tracking-[-0.03em] leading-[1.05] text-balance">
-                Browse Beyond{' '}
-                <span className="bg-gradient-to-r from-[#38E8FF] via-[#60A5FA] to-[#8B5CF6] bg-clip-text text-transparent">
-                  Limits.
-                </span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#C8CCE0] leading-relaxed max-w-xl">
-                Experience a smarter, faster, and more private way to browse the web with VEYRA
-                Browser.
+        <div className="relative max-w-5xl mx-auto px-5 sm:px-8 py-16 sm:py-24 lg:py-28 text-center">
+          <div className="flex flex-col items-center space-y-6">
+            <div className="space-y-2.5">
+              <p className="font-mono text-[11px] sm:text-xs font-medium tracking-[0.16em] uppercase text-[#38E8FF]">
+                A PRODUCT BY AURA COMMUNITY ACT
               </p>
-
-              {/* Primary & Secondary CTAs */}
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
-                <RouteLink
-                  to="closed-beta"
-                  onNavigate={onNavigate}
-                  className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0077E6] via-[#0099FF] to-[#38E8FF] text-[#05070E] font-semibold text-sm sm:text-base shadow-[0_0_28px_rgba(56,232,255,0.26)] hover:shadow-[0_0_38px_rgba(56,232,255,0.4)] hover:brightness-105 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-                >
-                  <span>Join Closed Beta</span>
-                  <ArrowRight
-                    className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </RouteLink>
-
-                <RouteLink
-                  to="features"
-                  onNavigate={onNavigate}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#10121D] hover:bg-[#171B2C] border border-white/14 hover:border-[#38E8FF]/45 text-white font-semibold text-sm sm:text-base transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-                >
-                  <span>Explore Features</span>
-                </RouteLink>
-              </div>
-
-              {/* Google Play Coming Soon Badge */}
-              <div className="pt-3 border-t border-white/[0.08] max-w-md">
-                <GooglePlayBadge align="start" showNote />
-              </div>
+              <p className="font-display text-lg sm:text-xl font-semibold text-white/90 tracking-tight">
+                {BRAND_CONFIG.name}
+              </p>
             </div>
 
-            {/* Hero Visual */}
-            <div className="lg:col-span-6">
-              <div className="relative mx-auto max-w-xl lg:max-w-none">
-                {/* Soft radial backplate matching obsidian ground */}
-                <div
+            <h1 className="font-display text-4xl sm:text-6xl lg:text-[4.25rem] font-bold text-white tracking-[-0.03em] leading-[1.05] text-balance max-w-3xl">
+              Browse Beyond{' '}
+              <span className="bg-gradient-to-r from-[#38E8FF] via-[#60A5FA] to-[#8B5CF6] bg-clip-text text-transparent">
+                Limits.
+              </span>
+            </h1>
+
+            <p className="text-base sm:text-lg text-[#C8CCE0] leading-relaxed max-w-2xl">
+              Experience a smarter, faster, and more private way to browse the web with VEYRA
+              Browser.
+            </p>
+
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+              <RouteLink
+                to="closed-beta"
+                onNavigate={onNavigate}
+                className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0077E6] via-[#0099FF] to-[#38E8FF] text-[#05070E] font-semibold text-sm sm:text-base shadow-[0_0_28px_rgba(56,232,255,0.26)] hover:shadow-[0_0_38px_rgba(56,232,255,0.4)] hover:brightness-105 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+              >
+                <span>Join Closed Beta</span>
+                <ArrowRight
+                  className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-[#38E8FF]/12 via-transparent to-[#8B5CF6]/14 blur-2xl"
                 />
-                {heroImageFailed ? (
-                  <div className="relative aspect-[4/3] w-full rounded-3xl border border-white/10 bg-gradient-to-br from-[#101322] via-[#0B0E1A] to-[#080910] flex flex-col items-center justify-center p-8 text-center">
-                    <Compass className="w-12 h-12 text-[#38E8FF] mb-4" aria-hidden="true" />
-                    <p className="font-display text-2xl font-bold text-white tracking-tight">
-                      {BRAND_CONFIG.name}
-                    </p>
-                    <p className="mt-2 text-sm text-[#A5A9BC] max-w-xs">
-                      Fast, smart, and private Android browsing powered by Mozilla GeckoView.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-white/[0.1] bg-[#080910] shadow-[0_24px_80px_-24px_rgba(0,0,0,0.8)]">
-                    <img
-                      src={heroBrowserImg}
-                      alt="VEYRA Browser running on a sleek matte-black Android smartphone"
-                      width={1200}
-                      height={900}
-                      decoding="async"
-                      onError={() => setHeroImageFailed(true)}
-                      className="h-full w-full object-cover object-center"
-                    />
-                    {/* Subtle edge blend into obsidian surface */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080910]/45 via-transparent to-transparent"
-                    />
-                  </div>
-                )}
-              </div>
+              </RouteLink>
+
+              <RouteLink
+                to="features"
+                onNavigate={onNavigate}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#10121D] hover:bg-[#171B2C] border border-white/14 hover:border-[#38E8FF]/45 text-white font-semibold text-sm sm:text-base transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+              >
+                <span>Explore Features</span>
+              </RouteLink>
+            </div>
+
+            {/* Google Play Coming Soon Badge */}
+            <div className="pt-5 border-t border-white/[0.08] w-full max-w-md flex justify-center">
+              <GooglePlayBadge align="center" showNote />
             </div>
           </div>
         </div>
