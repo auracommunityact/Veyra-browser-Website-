@@ -34,6 +34,7 @@ import {
 } from '../services/betaTesters';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { RouteLink } from '../components/RouteLink';
+import { SearchableCountrySelect } from '../components/SearchableCountrySelect';
 import { VeyraLogo } from '../components/VeyraLogo';
 import { GooglePlayBadge } from '../components/GooglePlayBadge';
 
@@ -452,22 +453,15 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                     <label htmlFor="beta-country" className="block text-xs font-medium text-[#D6DAE8]">
                       Country <span className="text-[#38E8FF]">*</span>
                     </label>
-                    <select
+                    <SearchableCountrySelect
                       id="beta-country"
-                      required
+                      options={COUNTRIES}
                       value={form.country}
-                      onChange={(e) => updateField('country', e.target.value)}
+                      onChange={(selected) => updateField('country', selected)}
+                      placeholder="Select your country"
                       disabled={isSubmitting}
-                      aria-invalid={Boolean(fieldErrors.country)}
-                      className={inputBaseClass}
-                    >
-                      <option value="">Select your country</option>
-                      {COUNTRIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      hasError={Boolean(fieldErrors.country)}
+                    />
                     {fieldErrors.country && (
                       <p className="text-xs text-rose-300">{fieldErrors.country}</p>
                     )}

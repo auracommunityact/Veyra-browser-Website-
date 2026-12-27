@@ -48,16 +48,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate }) => {
         </RouteLink>
 
         {/* Zone 2: Primary Navigation Links */}
-        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7">
+        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-4 xl:gap-6">
           {NAV_ITEMS.map((item) => {
-            const isActive = currentPage === item.id;
+            const isActive =
+              currentPage === item.id ||
+              (item.id === 'documentation' &&
+                (currentPage === 'privacy-policy' || currentPage === 'terms-of-service'));
             return (
               <RouteLink
                 key={item.id}
                 to={item.id}
                 onNavigate={handleLinkClick}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded ${
+                className={`relative py-1 text-[13px] xl:text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] rounded ${
                   isActive ? 'text-white' : 'text-[#A5A9BC] hover:text-white'
                 }`}
               >

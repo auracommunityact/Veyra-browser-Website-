@@ -7,6 +7,7 @@ import {
   type BetaNotificationStatus,
   type BetaTesterStatus,
 } from '../config/firebaseSchema';
+import { normalizeApprovedCountry } from '../data/betaOptions';
 
 export interface BetaTesterRecord {
   id: string;
@@ -157,8 +158,10 @@ export function validateBetaForm(input: BetaRegistrationInput): Record<string, s
     errors.email = emailCheck.error;
   }
 
-  if (country.length < BLUEPRINT_LIMITS.betaCountry.min) {
+  if (country.length === 0) {
     errors.country = 'Please select your country.';
+  } else if (!normalizeApprovedCountry(country)) {
+    errors.country = 'Please select a valid country or territory from the approved list.';
   }
 
   if (manufacturer.length < BLUEPRINT_LIMITS.betaManufacturer.min) {
@@ -220,7 +223,7 @@ export async function submitBetaApplication(
       body: JSON.stringify({
         fullName: input.fullName.trim(),
         email: normalizeGmailInput(input.email),
-        country: input.country.trim(),
+        country: normalizeApprovedCountry(input.country) ?? input.country.trim(),
         deviceManufacturer: input.deviceManufacturer.trim(),
         deviceModel: input.deviceModel.trim(),
         androidVersion: input.androidVersion.trim(),

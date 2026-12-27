@@ -9,6 +9,9 @@ export type PageRoute =
   | 'support'
   | 'delete-account'
   | 'closed-beta'
+  | 'documentation'
+  | 'privacy-policy'
+  | 'terms-of-service'
   | 'admin-beta-testers';
 
 /**
@@ -821,6 +824,7 @@ export const NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'privacy', label: 'Privacy' },
   { id: 'technology', label: 'Technology' },
   { id: 'roadmap', label: 'Roadmap' },
+  { id: 'documentation', label: 'Documentation' },
   { id: 'about', label: 'About' },
   { id: 'closed-beta', label: 'Closed Beta' },
 ];
@@ -831,7 +835,9 @@ export const FOOTER_NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'about', label: 'About' },
   { id: 'technology', label: 'Technology' },
   { id: 'roadmap', label: 'Roadmap' },
-  { id: 'privacy', label: 'Privacy Policy' },
+  { id: 'documentation', label: 'Documentation' },
+  { id: 'privacy-policy', label: 'Privacy Policy' },
+  { id: 'terms-of-service', label: 'Terms of Service' },
   { id: 'closed-beta', label: 'Closed Beta' },
   { id: 'download', label: 'Release Status' },
   { id: 'support', label: 'Support' },

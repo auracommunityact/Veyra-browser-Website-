@@ -1,3 +1,4 @@
+import { normalizeApprovedCountry } from '../config/approvedCountries';
 import { BETA_STATUSES, type BetaStatus } from '../types';
 import { canonicalizeGmail } from './crypto';
 
@@ -53,7 +54,8 @@ export function validateRegistrationPayload(body: unknown): {
   const record = body as Record<string, unknown>;
   const fullName = sanitizeSingleLine(record.fullName, 100);
   const email = sanitizeSingleLine(record.email, 254).toLowerCase();
-  const country = sanitizeSingleLine(record.country, 80);
+  const rawCountry = sanitizeSingleLine(record.country, 80);
+  const canonicalCountry = normalizeApprovedCountry(record.country);
   const deviceManufacturer = sanitizeSingleLine(record.deviceManufacturer, 80);
   const deviceModel = sanitizeSingleLine(record.deviceModel, 100);
   const androidVersion = sanitizeSingleLine(record.androidVersion, 40);
@@ -69,8 +71,10 @@ export function validateRegistrationPayload(body: unknown): {
   if (!isValidGmail(email)) {
     fieldErrors.email = 'Please enter a valid Google Account Gmail address (@gmail.com).';
   }
-  if (country.length < 2) {
+  if (rawCountry.length === 0) {
     fieldErrors.country = 'Please select your country.';
+  } else if (!canonicalCountry) {
+    fieldErrors.country = 'Please select a valid country or territory from the approved list.';
   }
   if (deviceManufacturer.length < 2) {
     fieldErrors.deviceManufacturer = 'Please select your Android device manufacturer.';
@@ -86,7 +90,7 @@ export function validateRegistrationPayload(body: unknown): {
       'You must agree to participate in VEYRA Browser Closed Beta testing and provide feedback.';
   }
 
-  if (Object.keys(fieldErrors).length > 0) {
+  if (Object.keys(fieldErrors).length > 0 || !canonicalCountry) {
     return { fieldErrors };
   }
 
@@ -95,7 +99,7 @@ export function validateRegistrationPayload(body: unknown): {
       fullName,
       email,
       emailCanonical: canonicalizeGmail(email),
-      country,
+      country: canonicalCountry,
       deviceManufacturer,
       deviceModel,
       androidVersion,

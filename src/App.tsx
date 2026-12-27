@@ -40,6 +40,9 @@ const DeleteAccountPage = lazy(() =>
 const ClosedBetaPage = lazy(() =>
   import('./pages/ClosedBetaPage').then((m) => ({ default: m.ClosedBetaPage }))
 );
+const DocumentationPage = lazy(() =>
+  import('./pages/DocumentationPage').then((m) => ({ default: m.DocumentationPage }))
+);
 const AdminBetaTestersPage = lazy(() =>
   import('./pages/AdminBetaTestersPage').then((m) => ({ default: m.AdminBetaTestersPage }))
 );
@@ -175,6 +178,15 @@ export default function App() {
               />
             )}
             {currentPage === 'closed-beta' && <ClosedBetaPage onNavigate={handleNavigate} />}
+            {currentPage === 'documentation' && (
+              <DocumentationPage docRoute="documentation" onNavigate={handleNavigate} />
+            )}
+            {currentPage === 'privacy-policy' && (
+              <DocumentationPage docRoute="privacy-policy" onNavigate={handleNavigate} />
+            )}
+            {currentPage === 'terms-of-service' && (
+              <DocumentationPage docRoute="terms-of-service" onNavigate={handleNavigate} />
+            )}
             {currentPage === 'admin-beta-testers' && (
               <AdminBetaTestersPage onNavigate={handleNavigate} />
             )}

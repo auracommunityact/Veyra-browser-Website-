@@ -186,28 +186,33 @@ export const Footer: React.FC<FooterProps> = ({
             © {BRAND_CONFIG.copyrightYear} {BRAND_CONFIG.developer}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <a
-              href={REPOSITORY_CONFIG.links.privacyPolicy}
-              target="_blank"
-              rel="noopener noreferrer"
+            <RouteLink
+              to="documentation"
+              onNavigate={onNavigate}
               className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
             >
-              Privacy Policy (GitHub)
-            </a>
-            <a
-              href={REPOSITORY_CONFIG.links.termsOfUse}
-              target="_blank"
-              rel="noopener noreferrer"
+              Documentation
+            </RouteLink>
+            <RouteLink
+              to="privacy-policy"
+              onNavigate={onNavigate}
               className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
             >
-              Terms of Use (GitHub)
-            </a>
+              Privacy Policy
+            </RouteLink>
+            <RouteLink
+              to="terms-of-service"
+              onNavigate={onNavigate}
+              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
+            >
+              Terms of Service
+            </RouteLink>
             <button
               type="button"
               onClick={() => onOpenLegal('privacy-policy')}
               className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
             >
-              Summary
+              Privacy Summary
             </button>
             <button
               type="button"

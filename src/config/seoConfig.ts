@@ -276,6 +276,81 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
       'Check application status using your Gmail address and unique reference code.',
     ],
   },
+  documentation: {
+    route: 'documentation',
+    path: '/documentation/',
+    canonicalUrl: `${SITE_ORIGIN}/documentation/`,
+    title: 'Documentation – VEYRA Browser',
+    description:
+      'Official VEYRA Browser product, feature, navigation, and user guide loaded directly from the AURA COMMUNITY ACT GitHub repository.',
+    robots: 'index, follow',
+    ogType: 'article',
+    ogTitle: 'Documentation – VEYRA Browser',
+    ogDescription:
+      'Official product, feature, navigation, and user guide for VEYRA Browser by AURA COMMUNITY ACT.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Official Documentation',
+    breadcrumbName: 'Documentation',
+    sourceFile: 'src/pages/DocumentationPage.tsx',
+    prerenderHeading: 'VEYRA Browser Documentation',
+    prerenderSummary:
+      'Official public product, feature, navigation, and user guide for VEYRA Browser by AURA COMMUNITY ACT, dynamically sourced from DOCUMENTATION.md on GitHub.',
+    prerenderHighlights: [
+      'Complete feature directory covering browsing, tabs, privacy, AI features, and utilities.',
+      'UI navigation map, authentication overview, and verified release guidance.',
+      'Cross-linked with the official VEYRA Privacy Policy and Terms of Service.',
+    ],
+  },
+  'privacy-policy': {
+    route: 'privacy-policy',
+    path: '/privacy-policy/',
+    canonicalUrl: `${SITE_ORIGIN}/privacy-policy/`,
+    title: 'Privacy Policy – VEYRA Browser',
+    description:
+      'Official VEYRA Browser Privacy Policy covering data collection, local storage, permissions, and privacy disclosures from GitHub.',
+    robots: 'index, follow',
+    ogType: 'article',
+    ogTitle: 'Privacy Policy – VEYRA Browser',
+    ogDescription:
+      'Read the official VEYRA Browser Privacy Policy sourced directly from PRIVACY_POLICY.md on GitHub.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Official Privacy Policy',
+    breadcrumbName: 'Privacy Policy',
+    sourceFile: 'src/pages/DocumentationPage.tsx',
+    prerenderHeading: 'Privacy Policy — VEYRA Browser',
+    prerenderSummary:
+      'Official VEYRA Browser Privacy Policy dynamically sourced from PRIVACY_POLICY.md in the AURA COMMUNITY ACT GitHub repository.',
+    prerenderHighlights: [
+      'Explains information collected, information stored locally on your device, and information not collected.',
+      'Covers browsing activity, authentication data, permissions, and third-party websites.',
+      'Publicly accessible with direct reference to the official GitHub source document.',
+    ],
+  },
+  'terms-of-service': {
+    route: 'terms-of-service',
+    path: '/terms-of-service/',
+    canonicalUrl: `${SITE_ORIGIN}/terms-of-service/`,
+    title: 'Terms of Service – VEYRA Browser',
+    description:
+      'Official VEYRA Browser Terms of Service outlining acceptable use, accounts, AI notices, subscriptions, and legal terms from GitHub.',
+    robots: 'index, follow',
+    ogType: 'article',
+    ogTitle: 'Terms of Service – VEYRA Browser',
+    ogDescription:
+      'Read the official VEYRA Browser Terms of Service sourced directly from TERMS_OF_SERVICE.md on GitHub.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Official Terms of Service',
+    breadcrumbName: 'Terms of Service',
+    sourceFile: 'src/pages/DocumentationPage.tsx',
+    prerenderHeading: 'Terms of Service — VEYRA Browser',
+    prerenderSummary:
+      'Official VEYRA Browser Terms of Service dynamically sourced from TERMS_OF_SERVICE.md in the AURA COMMUNITY ACT GitHub repository.',
+    prerenderHighlights: [
+      'Covers eligibility, account responsibilities, acceptable use, and prohibited activities.',
+      'Includes browser limitations, third-party services, AI disclaimers, and subscription terms.',
+      'Publicly accessible with direct reference to the official GitHub source document.',
+    ],
+  },
   'admin-beta-testers': {
     route: 'admin-beta-testers',
     path: '/admin/beta-testers/',
@@ -312,6 +387,9 @@ export const PUBLIC_ROUTES: PageRoute[] = [
   'privacy',
   'technology',
   'roadmap',
+  'documentation',
+  'privacy-policy',
+  'terms-of-service',
   'about',
   'closed-beta',
   'download',
@@ -354,6 +432,14 @@ export function resolveRouteFromPathname(pathname: string): PageRoute | 'not-fou
       return 'delete-account';
     case '/closed-beta':
       return 'closed-beta';
+    case '/documentation':
+    case '/docs':
+      return 'documentation';
+    case '/privacy-policy':
+      return 'privacy-policy';
+    case '/terms-of-service':
+    case '/terms':
+      return 'terms-of-service';
     case '/admin/beta-testers':
       return 'admin-beta-testers';
     default:
@@ -369,6 +455,9 @@ export function resolveLegacyHashRoute(hash: string): PageRoute | null {
     raw === 'privacy' ||
     raw === 'technology' ||
     raw === 'roadmap' ||
+    raw === 'documentation' ||
+    raw === 'privacy-policy' ||
+    raw === 'terms-of-service' ||
     raw === 'about' ||
     raw === 'download' ||
     raw === 'support' ||
