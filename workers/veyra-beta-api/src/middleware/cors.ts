@@ -35,10 +35,16 @@ export function buildSecurityHeaders(corsOrigin: string | null): Headers {
 export function jsonResponse(
   data: unknown,
   status: number,
-  corsOrigin: string | null
+  corsOrigin: string | null,
+  extraHeaders?: Record<string, string>
 ): Response {
   const headers = buildSecurityHeaders(corsOrigin);
   headers.set('Content-Type', 'application/json; charset=utf-8');
+  if (extraHeaders) {
+    for (const [key, value] of Object.entries(extraHeaders)) {
+      headers.set(key, value);
+    }
+  }
   return new Response(JSON.stringify(data), { status, headers });
 }
 
