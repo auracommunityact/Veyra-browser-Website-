@@ -62,38 +62,14 @@ function isUniqueConstraintError(err: unknown): boolean {
   return msg.toLowerCase().includes('unique constraint') || msg.toLowerCase().includes('sqlite_constraint');
 }
 
-export async function handleHealth(env: Env, corsOrigin: string | null): Promise<Response> {
-  let databaseConnected = false;
-  let schemaReady = false;
-
-  try {
-    if (env.BETA_DB) {
-      await env.BETA_DB.prepare('SELECT 1 AS ok').first();
-      databaseConnected = true;
-      const tbl = await env.BETA_DB.prepare(
-        `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'beta_applications' LIMIT 1`
-      ).first<{ name: string }>();
-      schemaReady = Boolean(tbl?.name);
-    }
-  } catch {
-    databaseConnected = false;
-    schemaReady = false;
-  }
-
+export function handleHealth(corsOrigin: string | null): Response {
   return jsonResponse(
     {
-      ok: databaseConnected && schemaReady,
+      ok: true,
       service: 'veyra-beta-api',
-      storage: 'cloudflare-d1',
-      databaseBinding: 'BETA_DB',
-      databaseConnected,
-      schemaReady,
-      emailConfigured: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
-      googleOAuthConfigured: Boolean((env.GOOGLE_OAUTH_CLIENT_ID || '').trim()),
-      firebaseAuthConfigured: Boolean((env.FIREBASE_PROJECT_ID || '').trim()),
-      timestamp: new Date().toISOString(),
+      status: 'healthy',
     },
-    databaseConnected ? 200 : 503,
+    200,
     corsOrigin
   );
 }

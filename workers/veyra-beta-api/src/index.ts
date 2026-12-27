@@ -12,9 +12,9 @@ export default {
       return handleOptions(request, env);
     }
 
-    // Public health check
-    if (url.pathname === '/health' && request.method === 'GET') {
-      return handleHealth(env, corsOrigin);
+    // Public health check (no auth, cookies, or API keys required)
+    if ((url.pathname === '/health' || url.pathname === '/health/') && request.method === 'GET') {
+      return handleHealth(corsOrigin);
     }
 
     // Public Closed Beta endpoints

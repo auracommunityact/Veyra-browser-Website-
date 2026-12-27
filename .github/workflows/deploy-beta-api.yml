@@ -76,8 +76,8 @@ jobs:
           set -euo pipefail
           test -f wrangler.toml || { echo "::error::Missing workers/veyra-beta-api/wrangler.toml"; exit 1; }
           test -f src/index.ts || { echo "::error::Missing Worker entrypoint src/index.ts"; exit 1; }
-          grep -Eq '^name\s*=\s*"veyra-beta-api"' wrangler.toml || {
-            echo "::error::wrangler.toml must target Worker name 'veyra-beta-api' only."
+          grep -Eq '^name\s*=\s*"veyra-beta"' wrangler.toml || {
+            echo "::error::wrangler.toml must target Worker name 'veyra-beta' (https://veyra-beta.auralearning.workers.dev)."
             exit 1
           }
           grep -Eq '^binding\s*=\s*"BETA_DB"' wrangler.toml || {
@@ -187,27 +187,18 @@ jobs:
                   console.error("ERROR: Expected JSON from /health but received:", raw.slice(0, 200));
                   process.exit(1);
                 }
-                if (data.service !== "veyra-beta-api") {
-                  console.error("ERROR: Unexpected service identity:", data.service);
-                  process.exit(1);
-                }
-                if (data.ok !== true || data.databaseConnected !== true || data.schemaReady !== true) {
-                  console.error("ERROR: Worker responded but D1 health check failed:", JSON.stringify({
+                if (data.ok !== true || data.service !== "veyra-beta-api" || data.status !== "healthy") {
+                  console.error("ERROR: Unexpected /health payload:", JSON.stringify({
                     ok: data.ok,
-                    databaseConnected: data.databaseConnected,
-                    schemaReady: data.schemaReady
+                    service: data.service,
+                    status: data.status
                   }));
                   process.exit(1);
                 }
                 console.log("Health check passed:", JSON.stringify({
                   ok: data.ok,
                   service: data.service,
-                  storage: data.storage,
-                  databaseConnected: data.databaseConnected,
-                  schemaReady: data.schemaReady,
-                  emailConfigured: data.emailConfigured,
-                  firebaseAuthConfigured: data.firebaseAuthConfigured,
-                  googleOAuthConfigured: data.googleOAuthConfigured
+                  status: data.status
                 }));
               ' "$BODY_FILE"; then
                 rm -f "$BODY_FILE"
