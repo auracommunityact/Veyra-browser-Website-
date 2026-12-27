@@ -21,7 +21,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
       <div className="max-w-3xl space-y-3 pb-8 border-b border-white/[0.08]">
         <Breadcrumbs currentLabel="Release Status" onNavigate={onNavigate} />
         <p className="text-xs font-mono text-[#38E8FF]">
-          Official GitHub Releases Integration · Android
+          Closed Beta Program · Google Play Testing
         </p>
         <h1
           className="font-display font-bold tracking-tight text-white"
@@ -30,11 +30,10 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
           VEYRA Browser for Android
         </h1>
         <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-          Release availability, APK downloads, file sizes, release notes, and SHA-256 verification
-          details are fetched live from the official{' '}
-          <span className="font-mono text-white">{REPOSITORY_CONFIG.name}</span> GitHub Releases
-          API. Only stable, non-draft, non-prerelease <span className="font-mono text-white">.apk</span>{' '}
-          assets from the official repository are accepted.
+          Public direct APK downloads are currently disabled while VEYRA Browser is available
+          through a limited Closed Beta program on Google Play. Historical release metadata from{' '}
+          <span className="font-mono text-white">{REPOSITORY_CONFIG.name}</span> remains visible for
+          transparency.
         </p>
       </div>
 

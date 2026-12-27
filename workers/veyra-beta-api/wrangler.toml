@@ -1,0 +1,22 @@
+name = "veyra-beta-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0843144820"
+FIRESTORE_DATABASE_ID = "ai-studio-veyrabrowserinte-16d2ab71-41a0-4775-ad75-effff339f89d"
+ALLOWED_ORIGINS = "https://veyra.auracommunityact.me"
+ADMIN_DASHBOARD_URL = "https://veyra.auracommunityact.me/admin/beta-testers/"
+ADMIN_EMAIL = "auracommunityact@gmail.com"
+ADMIN_NOTIFICATION_EMAIL = "auracommunityact@gmail.com"
+SEND_APPLICANT_CONFIRMATION = "false"
+RATE_LIMIT_PER_HOUR = "5"
+RATE_LIMIT_PER_DAY = "20"
+
+# Store ALL private secrets ONLY as Cloudflare Worker secrets (never in source code or frontend):
+#   npx wrangler secret put FIREBASE_CLIENT_EMAIL
+#   npx wrangler secret put FIREBASE_PRIVATE_KEY
+#   npx wrangler secret put RESEND_API_KEY              # Optional until email delivery is enabled
+#   npx wrangler secret put EMAIL_FROM                  # e.g. "VEYRA Browser <noreply@auracommunityact.me>"
+#   npx wrangler secret put TURNSTILE_SECRET_KEY        # Optional Cloudflare Turnstile bot protection

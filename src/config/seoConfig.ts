@@ -183,23 +183,23 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
     canonicalUrl: `${SITE_ORIGIN}/download/`,
     title: 'Project Release Status – VEYRA Browser for Android',
     description:
-      'Check VEYRA Browser Android development status and changelog. No release APK is published yet; follow progress and future verified releases on GitHub.',
+      'Public APK downloads are currently disabled while VEYRA Browser is in a limited Closed Beta program through Google Play Testing. Apply on the Closed Beta page.',
     robots: 'index, follow',
     ogType: 'website',
     ogTitle: 'Project Release Status – VEYRA Browser for Android',
     ogDescription:
-      'Honest release status for VEYRA Browser on Android. Currently in Phase 0 documentation scaffold; verified APK builds will link to GitHub Releases once published.',
+      'VEYRA Browser is currently available through a limited Closed Beta program via Google Play Testing. Public direct APK downloads are paused.',
     ogImage: OG_IMAGE_URL,
     ogImageAlt: 'VEYRA Browser Android Project Release Status',
     breadcrumbName: 'Release Status',
     sourceFile: 'src/pages/DownloadPage.tsx',
-    prerenderHeading: 'Android Release Status & Changelog',
+    prerenderHeading: 'Android Release Status & Closed Beta',
     prerenderSummary:
-      'VEYRA Browser is currently in Phase 0 (documentation and project-planning scaffold). No release APK is available yet; follow the official GitHub repository and development roadmap for upcoming builds.',
+      'Public APK downloads are paused while VEYRA Browser is available through a limited Closed Beta program via Google Play Testing.',
     prerenderHighlights: [
-      'Current status: Documentation and collaboration scaffold available on GitHub; Android Gradle app module and signed APK not yet published.',
-      'No fabricated download buttons or unverified APK links.',
-      'Once a genuine Android build is published, this page will link directly to the verified GitHub Releases page.',
+      'Current distribution: Limited Closed Beta testing through Google Play.',
+      'Direct public APK download links are disabled during Closed Beta.',
+      'Apply on /closed-beta/ to be considered for an invitation.',
     ],
   },
   support: {
@@ -251,6 +251,49 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
       'Transparent disclosure of retained legal/payment records and support contact channels.',
     ],
   },
+  'closed-beta': {
+    route: 'closed-beta',
+    path: '/closed-beta/',
+    canonicalUrl: `${SITE_ORIGIN}/closed-beta/`,
+    title: 'VEYRA Browser – Closed Beta Testing',
+    description:
+      'Apply to join the limited VEYRA Browser Closed Beta testing program on Android via Google Play. Submitting the application does not guarantee immediate access.',
+    robots: 'index, follow',
+    ogType: 'website',
+    ogTitle: 'VEYRA Browser – Closed Beta Testing',
+    ogDescription:
+      'Apply to test VEYRA Browser on Android through our limited Google Play Closed Beta program.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Closed Beta Testing',
+    breadcrumbName: 'Closed Beta',
+    sourceFile: 'src/pages/ClosedBetaPage.tsx',
+    prerenderHeading: 'VEYRA Browser – Closed Beta Testing',
+    prerenderSummary:
+      'VEYRA Browser is currently available through a limited Closed Beta program. Submit your Android device details and Gmail address to apply. Selected testers receive Google Play opt-in instructions.',
+    prerenderHighlights: [
+      'Limited Closed Beta program distributed exclusively through Google Play Testing.',
+      'Submitting the application does not automatically grant access.',
+      'Gmail addresses are used solely to review applications and manage Google Play testing invitations.',
+    ],
+  },
+  'admin-beta-testers': {
+    route: 'admin-beta-testers',
+    path: '/admin/beta-testers/',
+    canonicalUrl: `${SITE_ORIGIN}/admin/beta-testers/`,
+    title: 'Beta Tester Admin Dashboard – VEYRA Browser',
+    description: 'Restricted administrator dashboard for managing VEYRA Browser Closed Beta applications.',
+    robots: 'noindex, nofollow',
+    ogType: 'website',
+    ogTitle: 'Beta Tester Admin Dashboard – VEYRA Browser',
+    ogDescription: 'Authorized administrator access only.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Admin',
+    breadcrumbName: 'Admin Beta Testers',
+    sourceFile: 'src/pages/AdminBetaTestersPage.tsx',
+    prerenderHeading: 'VEYRA Closed Beta Administration',
+    prerenderSummary: 'Restricted administrator console. Verified admin authentication is required.',
+    prerenderHighlights: ['Protected by Firebase Authentication and server-side role verification.'],
+  },
 };
 
 export const NOT_FOUND_SEO = {
@@ -269,6 +312,7 @@ export const PUBLIC_ROUTES: PageRoute[] = [
   'technology',
   'roadmap',
   'about',
+  'closed-beta',
   'download',
   'support',
   'delete-account',
@@ -301,6 +345,10 @@ export function resolveRouteFromPathname(pathname: string): PageRoute | 'not-fou
       return 'support';
     case '/delete-account':
       return 'delete-account';
+    case '/closed-beta':
+      return 'closed-beta';
+    case '/admin/beta-testers':
+      return 'admin-beta-testers';
     default:
       return 'not-found';
   }
@@ -317,9 +365,11 @@ export function resolveLegacyHashRoute(hash: string): PageRoute | null {
     raw === 'about' ||
     raw === 'download' ||
     raw === 'support' ||
-    raw === 'delete-account'
+    raw === 'delete-account' ||
+    raw === 'closed-beta' ||
+    raw === 'admin/beta-testers'
   ) {
-    return raw;
+    return raw === 'admin/beta-testers' ? 'admin-beta-testers' : raw;
   }
   return null;
 }

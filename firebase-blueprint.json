@@ -135,6 +135,174 @@
         }
       },
       "required": ["uid"]
+    },
+    "BetaTester": {
+      "title": "BetaTester",
+      "description": "Closed Beta tester registration record submitted via the server-side Worker API and restricted to verified administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Deterministic SHA-256 hex digest of the canonicalized Gmail address.",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Applicant full name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized Gmail address (PII, admin-only).",
+          "minLength": 10,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@(gmail|googlemail)\\.com$"
+        },
+        "emailCanonical": {
+          "type": "string",
+          "format": "email",
+          "description": "Canonical Gmail address used for duplicate detection (dots and +tags removed).",
+          "minLength": 10,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@gmail\\.com$"
+        },
+        "country": {
+          "type": "string",
+          "description": "Applicant country.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "deviceManufacturer": {
+          "type": "string",
+          "description": "Android device manufacturer.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "deviceModel": {
+          "type": "string",
+          "description": "Android device model.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "androidVersion": {
+          "type": "string",
+          "description": "Android OS version.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "testingAgreement": {
+          "type": "boolean",
+          "description": "Explicit confirmation agreeing to participate in Closed Beta testing."
+        },
+        "additionalFeedback": {
+          "type": "string",
+          "description": "Optional additional feedback or testing experience.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "description": "Manual review and Google Play Closed Testing workflow status.",
+          "enum": ["pending", "approved", "rejected", "invited", "joined", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC server timestamp when the application was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC server timestamp when the record was last updated."
+        },
+        "adminNotes": {
+          "type": "string",
+          "description": "Private notes written only by authorized administrators.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "invitedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional UTC timestamp set when the admin marks an applicant as Invited."
+        },
+        "notificationStatus": {
+          "type": "string",
+          "description": "Delivery status of the admin notification email.",
+          "enum": ["pending", "sent", "failed", "not_configured"]
+        },
+        "notificationError": {
+          "type": "string",
+          "description": "Last email notification error summary (no secrets).",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "notificationAttempts": {
+          "type": "integer",
+          "description": "Count of admin email notification attempts."
+        },
+        "lastNotificationAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional UTC timestamp of last notification attempt."
+        },
+        "applicantEmailStatus": {
+          "type": "string",
+          "description": "Delivery status of the optional applicant confirmation email.",
+          "enum": ["pending", "sent", "failed", "not_configured", "skipped"]
+        },
+        "source": {
+          "type": "string",
+          "description": "Trusted ingestion channel.",
+          "enum": ["worker", "web"]
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "emailCanonical",
+        "country",
+        "deviceManufacturer",
+        "deviceModel",
+        "androidVersion",
+        "testingAgreement",
+        "additionalFeedback",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "adminNotes",
+        "notificationStatus",
+        "notificationError",
+        "notificationAttempts",
+        "applicantEmailStatus",
+        "source"
+      ]
+    },
+    "BetaRateLimit": {
+      "title": "BetaRateLimit",
+      "description": "Server-only rate limiting bucket keyed by hashed IP and time window.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Number of requests in the current window."
+        },
+        "windowStart": {
+          "type": "integer",
+          "description": "Epoch seconds for window start."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC expiration timestamp."
+        }
+      },
+      "required": ["count", "windowStart", "expiresAt"]
     }
   },
   "firestore": {
@@ -149,6 +317,14 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminEntry" },
       "description": "Read-only admin registry managed strictly outside client SDKs."
+    },
+    "/beta_testers/{testerId}": {
+      "schema": { "$ref": "#/entities/BetaTester" },
+      "description": "Closed Beta tester registrations created strictly by the trusted Cloudflare Worker and managed only by verified admins."
+    },
+    "/beta_rate_limits/{bucketId}": {
+      "schema": { "$ref": "#/entities/BetaRateLimit" },
+      "description": "Server-only rate limit buckets managed exclusively by the Cloudflare Worker service account."
     }
   }
 }

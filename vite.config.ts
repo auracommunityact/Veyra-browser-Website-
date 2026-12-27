@@ -187,6 +187,15 @@ export default defineConfig(() => {
               }
             }
 
+            // Pre-render restricted admin route (excluded from PUBLIC_ROUTES & sitemap.xml, robots=noindex)
+            const adminBetaDir = path.resolve(distDir, 'admin', 'beta-testers');
+            fs.mkdirSync(adminBetaDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(adminBetaDir, 'index.html'),
+              buildRouteHtml(baseHtml, 'admin-beta-testers'),
+              'utf8'
+            );
+
             // Real 404 page served by GitHub Pages with HTTP 404 + noindex
             fs.writeFileSync(
               path.resolve(distDir, '404.html'),

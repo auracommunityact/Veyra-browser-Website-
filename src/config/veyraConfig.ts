@@ -7,7 +7,9 @@ export type PageRoute =
   | 'about'
   | 'download'
   | 'support'
-  | 'delete-account';
+  | 'delete-account'
+  | 'closed-beta'
+  | 'admin-beta-testers';
 
 /**
  * Authoritative status taxonomy synchronized with the official
@@ -100,6 +102,8 @@ export interface ReleaseConfig {
   sha256Checksum: string | null;
   /** Companion SHA256SUMS.txt URL on GitHub Releases */
   sha256AssetUrl: string | null;
+  /** When true, public APK download buttons and direct links are disabled for Closed Beta */
+  closedBetaActive: boolean;
   /** Honest status summary synced with official GitHub Release */
   statusNotes: string[];
 }
@@ -191,7 +195,7 @@ export const SPONSOR_CONFIG = {
  * Synchronized with the published GitHub Release v1.0.0 on AuraCommunityActOfficial/VEYRA-Browser-Android.
  */
 export const RELEASE_CONFIG: ReleaseConfig = {
-  projectStage: 'v1.0.0 — Official GitHub Release',
+  projectStage: 'Closed Beta · Google Play Testing',
   apkDownloadUrl:
     'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/download/v1.0.0/VEYRA-Browser-v1.0.0-release.apk',
   verifiedGithubReleaseUrl:
@@ -204,9 +208,10 @@ export const RELEASE_CONFIG: ReleaseConfig = {
   sha256Checksum: 'cae62a1b75efeda8300ea6aece3649c8539a9647a78d0eabe2a33783835bae3b',
   sha256AssetUrl:
     'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/download/v1.0.0/SHA256SUMS.txt',
+  closedBetaActive: true,
   statusNotes: [
-    'Official v1.0.0 Android APK published via GitHub Releases on AuraCommunityActOfficial/VEYRA-Browser-Android.',
-    'Review the v1.0.0 release notes and SHA-256 verification digest before installing on Android.',
+    'VEYRA Browser is currently distributed through a limited Closed Beta program via Google Play Testing.',
+    'Public direct APK downloads are disabled while Closed Beta testing is active. Apply on the Closed Beta page to request an invitation.',
   ],
 };
 
@@ -584,7 +589,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'current-status',
     question: 'Is there an Android APK available to download right now?',
     answer:
-      'Not yet. The official VEYRA-Browser-Android GitHub repository is currently in Phase 0 (documentation and project-planning scaffold) and does not yet include a functioning Android app, Gradle wrapper, or release APK. Once a verified release is published, this website will link directly to GitHub Releases.',
+      'Public APK downloads are currently disabled while VEYRA Browser is in a limited Closed Beta program. You can apply on the Closed Beta page using your Google Account Gmail address and Android device details. Selected applicants will receive instructions to join testing through Google Play.',
   },
   {
     id: 'planned-vs-implemented',
@@ -657,9 +662,39 @@ export const ACCOUNT_DELETION_CONFIG = {
     'No separate backup archive of deleted user profiles or support messages is kept by this website after deletion completes. Minimal non-identifying server logs or legally required records (such as security/audit logs or payment receipts handled externally by Razorpay/GitHub if you chose to sponsor) may be retained strictly as required by law or those third-party providers.',
 } as const;
 
+const rawBetaApiEndpoint =
+  typeof import.meta !== 'undefined' &&
+  import.meta.env &&
+  typeof import.meta.env.VITE_BETA_API_ENDPOINT === 'string'
+    ? import.meta.env.VITE_BETA_API_ENDPOINT.trim().replace(/\/+$/, '')
+    : '';
+
+const rawTurnstileSiteKey =
+  typeof import.meta !== 'undefined' &&
+  import.meta.env &&
+  typeof import.meta.env.VITE_TURNSTILE_SITE_KEY === 'string'
+    ? import.meta.env.VITE_TURNSTILE_SITE_KEY.trim()
+    : '';
+
 /**
- * Primary top navigation bar links (Task 5.1):
- * VEYRA logo | Home · Features · Privacy · Technology · Roadmap · About | GitHub button
+ * Closed Beta Tester Registration & Admin API configuration.
+ * Set VITE_BETA_API_ENDPOINT to the deployed `veyra-beta-api` Cloudflare Worker origin
+ * (e.g. https://veyra-beta-api.<subdomain>.workers.dev).
+ * Never store private email keys or service-account credentials in VITE_* variables.
+ */
+export const CLOSED_BETA_CONFIG = {
+  apiEndpoint: rawBetaApiEndpoint,
+  isConfigured: rawBetaApiEndpoint.length > 0,
+  turnstileSiteKey: rawTurnstileSiteKey,
+  routePath: '/closed-beta/',
+  adminRoutePath: '/admin/beta-testers/',
+  successMessage:
+    'Your VEYRA Closed Beta application has been submitted successfully. Our team will review your application and contact you if selected.',
+} as const;
+
+/**
+ * Primary top navigation bar links:
+ * VEYRA logo | Home · Features · Privacy · Technology · Roadmap · About · Closed Beta | GitHub button
  */
 export const NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -668,6 +703,7 @@ export const NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'technology', label: 'Technology' },
   { id: 'roadmap', label: 'Roadmap' },
   { id: 'about', label: 'About' },
+  { id: 'closed-beta', label: 'Closed Beta' },
 ];
 
 export const FOOTER_NAV_ITEMS: { id: PageRoute; label: string }[] = [
@@ -677,6 +713,7 @@ export const FOOTER_NAV_ITEMS: { id: PageRoute; label: string }[] = [
   { id: 'technology', label: 'Technology' },
   { id: 'roadmap', label: 'Roadmap' },
   { id: 'about', label: 'About' },
+  { id: 'closed-beta', label: 'Closed Beta' },
   { id: 'download', label: 'Release Status' },
   { id: 'support', label: 'Support' },
 ];

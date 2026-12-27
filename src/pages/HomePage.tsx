@@ -13,6 +13,7 @@ import {
   Circle,
   BookOpen,
   Lock,
+  FlaskConical,
 } from 'lucide-react';
 import {
   BRAND_CONFIG,
@@ -103,9 +104,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             {BRAND_CONFIG.description}
           </p>
 
-          {/* Official Release Status Line */}
+          {/* Official Release / Closed Beta Status Line */}
           <p className="text-xs sm:text-sm font-mono text-[#A5A9BC] max-w-2xl">
-            <span className="text-[#38E8FF]">v1.0.0</span>
+            <span className="text-[#38E8FF]">
+              {RELEASE_CONFIG.closedBetaActive ? 'Closed Beta' : RELEASE_CONFIG.currentVersion}
+            </span>
             <span aria-hidden="true" className="mx-2 text-white/30">
               ·
             </span>
@@ -113,19 +116,35 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             <span aria-hidden="true" className="mx-2 text-white/30">
               ·
             </span>
-            <span>Official APK · GitHub Releases</span>
+            <span>
+              {RELEASE_CONFIG.closedBetaActive
+                ? 'Limited Access · Google Play Testing'
+                : 'Official APK · GitHub Releases'}
+            </span>
           </p>
 
           {/* Hero Primary & Secondary Actions */}
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
-            <a
-              href={RELEASE_CONFIG.apkDownloadUrl}
-              rel="noopener noreferrer"
-              className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.32)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-            >
-              <Download className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-y-0.5" />
-              <span>Download for Android</span>
-            </a>
+            {RELEASE_CONFIG.closedBetaActive ? (
+              <RouteLink
+                to="closed-beta"
+                onNavigate={onNavigate}
+                className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.32)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+              >
+                <FlaskConical className="w-4 h-4 shrink-0" />
+                <span>Become a Beta Tester</span>
+                <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </RouteLink>
+            ) : (
+              <a
+                href={RELEASE_CONFIG.apkDownloadUrl}
+                rel="noopener noreferrer"
+                className="group inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.32)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+              >
+                <Download className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-y-0.5" />
+                <span>Download for Android</span>
+              </a>
+            )}
 
             <a
               href={RELEASE_CONFIG.verifiedGithubReleaseUrl}
@@ -174,31 +193,32 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
             <div className="lg:col-span-5 veyra-glass-card rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-mono text-[#A5A9BC]">Latest Release</span>
-                <StatusText status="Available" />
+                <span className="text-xs font-mono text-[#A5A9BC]">Current Access</span>
+                <StatusText status={RELEASE_CONFIG.closedBetaActive ? 'In Development' : 'Available'} />
               </div>
               <h3 className="font-display text-lg font-semibold text-white">
                 {RELEASE_CONFIG.projectStage}
               </h3>
               <p className="text-xs sm:text-sm text-[#A5A9BC] leading-relaxed">
-                VEYRA Browser {RELEASE_CONFIG.currentVersion} for Android is published via official
-                GitHub Releases with release notes and SHA-256 verification.
+                {RELEASE_CONFIG.closedBetaActive
+                  ? 'Public APK downloads are currently paused. Apply for our limited Closed Beta program to receive Google Play testing instructions if selected.'
+                  : `VEYRA Browser ${RELEASE_CONFIG.currentVersion} for Android is published via official GitHub Releases with release notes and SHA-256 verification.`}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold">
                 <RouteLink
-                  to="about"
+                  to="closed-beta"
                   onNavigate={onNavigate}
                   className="inline-flex items-center gap-1.5 text-[#38E8FF] hover:text-white transition-colors"
                 >
-                  <span>About Aura Community ACT</span>
+                  <span>Apply for Closed Beta</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </RouteLink>
                 <RouteLink
-                  to="download"
+                  to="about"
                   onNavigate={onNavigate}
                   className="inline-flex items-center gap-1.5 text-[#A5A9BC] hover:text-white transition-colors"
                 >
-                  <span>Download Details</span>
+                  <span>About Aura Community ACT</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </RouteLink>
               </div>
@@ -570,26 +590,40 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <p className="text-xs font-mono text-[#38E8FF]">
-                Official GitHub Releases · Android Download
+                {RELEASE_CONFIG.closedBetaActive
+                  ? 'Google Play Closed Beta · Limited Access'
+                  : 'Official GitHub Releases · Android Download'}
               </p>
               <h2
                 id="android-download-heading"
                 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight"
               >
-                Android Releases &amp; Verification
+                {RELEASE_CONFIG.closedBetaActive
+                  ? 'Join the VEYRA Closed Beta'
+                  : 'Android Releases & Verification'}
               </h2>
               <p className="text-sm sm:text-base text-[#A5A9BC]">
-                Live release status synchronized directly with the official{' '}
-                <span className="font-mono text-white">{REPOSITORY_CONFIG.name}</span> GitHub
-                Releases API.
+                {RELEASE_CONFIG.closedBetaActive
+                  ? 'Public direct APK downloads are disabled while Closed Beta testing is active. Selected testers receive Google Play opt-in instructions.'
+                  : (
+                    <>
+                      Live release status synchronized directly with the official{' '}
+                      <span className="font-mono text-white">{REPOSITORY_CONFIG.name}</span> GitHub
+                      Releases API.
+                    </>
+                  )}
               </p>
             </div>
             <RouteLink
-              to="download"
+              to={RELEASE_CONFIG.closedBetaActive ? 'closed-beta' : 'download'}
               onNavigate={onNavigate}
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#38E8FF] hover:text-white transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Full release &amp; verification details</span>
+              <span>
+                {RELEASE_CONFIG.closedBetaActive
+                  ? 'Apply for Closed Beta'
+                  : 'Full release & verification details'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </RouteLink>
           </div>

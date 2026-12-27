@@ -1,0 +1,120 @@
+name: Deploy VEYRA Closed Beta API
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'workers/veyra-beta-api/**'
+      - '.github/workflows/deploy-beta-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-veyra-beta-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Typecheck, Deploy & Verify Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/veyra-beta-api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate required GitHub secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ERROR: Missing GitHub repository secret CLOUDFLARE_API_TOKEN"
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ERROR: Missing GitHub repository secret CLOUDFLARE_ACCOUNT_ID"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Typecheck Worker
+        run: npm run lint
+
+      - name: Deploy Cloudflare Worker
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # Secrets (FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY, RESEND_API_KEY, EMAIL_FROM,
+          # TURNSTILE_SECRET_KEY) must remain Cloudflare Worker secrets via `wrangler secret put`.
+          npx wrangler deploy 2>&1 | tee /tmp/wrangler-deploy.log
+
+          WORKER_URL=$(grep -Eo 'https://veyra-beta-api[a-zA-Z0-9._-]*\.workers\.dev' /tmp/wrangler-deploy.log | tail -n 1 || true)
+          rm -f /tmp/wrangler-deploy.log
+
+          if [ -z "$WORKER_URL" ]; then
+            echo "ERROR: Could not extract deployed workers.dev URL from Wrangler output."
+            exit 1
+          fi
+
+          echo "worker_url=$WORKER_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed Worker URL: $WORKER_URL"
+
+      - name: Verify deployed /health endpoint
+        env:
+          WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
+        run: |
+          set -euo pipefail
+          HEALTH_URL="${WORKER_URL}/health"
+          MAX_ATTEMPTS=6
+          ATTEMPT=1
+
+          while [ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]; do
+            echo "Health check attempt ${ATTEMPT}/${MAX_ATTEMPTS}: GET ${HEALTH_URL}"
+            BODY_FILE="/tmp/health-response.json"
+            HTTP_STATUS=$(curl -sS -o "$BODY_FILE" -w "%{http_code}" --max-time 15 "$HEALTH_URL" || echo "000")
+
+            if [ "$HTTP_STATUS" = "200" ]; then
+              if node -e '
+                const fs = require("fs");
+                const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                if (data && data.service === "veyra-beta-api") {
+                  console.log("Health check passed:", JSON.stringify({ ok: data.ok, service: data.service, emailConfigured: data.emailConfigured }));
+                  process.exit(0);
+                }
+                console.error("ERROR: Unexpected JSON payload:", JSON.stringify(data));
+                process.exit(1);
+              ' "$BODY_FILE"; then
+                rm -f "$BODY_FILE"
+                exit 0
+              fi
+            fi
+
+            echo "Attempt ${ATTEMPT} returned HTTP ${HTTP_STATUS}; retrying in 5s..."
+            rm -f "$BODY_FILE"
+            ATTEMPT=$((ATTEMPT + 1))
+            sleep 5
+          done
+
+          echo "ERROR: /health verification failed after ${MAX_ATTEMPTS} attempts."
+          exit 1

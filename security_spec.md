@@ -32,3 +32,11 @@
 10. **Client-forged timestamp**: Creating a submission with `createdAt` set to a past client date instead of `request.time` → `PERMISSION_DENIED`.
 11. **Value poisoning on update**: Updating `subject` to a 5,000-character string or non-string → `PERMISSION_DENIED`.
 12. **Terminal state bypass**: Non-admin updating a submission whose `status` is `"closed"` → `PERMISSION_DENIED`.
+
+## 3. Closed Beta Tester Invariants (`/beta_testers` & `/beta_rate_limits`)
+1. **Zero Public Access**: Unauthenticated users and non-admin signed-in users cannot `get`, `list`, `create`, `update`, or `delete` documents in `/beta_testers`.
+2. **Server-Side Ingestion Only**: `allow create: if false` on `/beta_testers` blocks clients from bypassing Cloudflare Worker rate limiting, Gmail canonicalization, honeypot/Turnstile validation, and email notifications.
+3. **Admin-Only Triage**: Verified admins (`email_verified == true` and `email == 'auracommunityact@gmail.com'`, or `/admins/{uid}` exists) may `get`, `list`, `delete`, and `update` only `['status', 'adminNotes', 'invitedAt', 'updatedAt']`.
+4. **Immutable Identity & Timestamps**: `id`, `email`, `emailCanonical`, and `createdAt` cannot change on update; `updatedAt == request.time`.
+5. **Rate Limit Isolation**: `/beta_rate_limits/{bucketId}` denies all client SDK reads and writes (`allow read, write: if false`).
+6. **CSV Formula Neutralization**: Admin CSV exports neutralize leading `=`, `+`, `-`, `@`, `\t`, and `\r` characters to prevent spreadsheet injection.

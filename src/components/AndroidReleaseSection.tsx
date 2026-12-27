@@ -12,6 +12,9 @@ import {
   RefreshCw,
   FileText,
   History,
+  FlaskConical,
+  ArrowRight,
+  Lock,
 } from 'lucide-react';
 import {
   BRAND_CONFIG,
@@ -29,6 +32,7 @@ import {
 import { useGithubReleases } from '../hooks/useGithubReleases';
 import { VeyraLogo } from './VeyraLogo';
 import { StatusText } from './StatusText';
+import { RouteLink } from './RouteLink';
 
 interface AndroidReleaseSectionProps {
   onNavigate: (page: PageRoute) => void;
@@ -36,10 +40,7 @@ interface AndroidReleaseSectionProps {
   showFullDetails?: boolean;
 }
 
-const OFFICIAL_APK_URL =
-  'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/download/v1.0.0/VEYRA-Browser-v1.0.0-release.apk';
-const OFFICIAL_RELEASE_NOTES_URL =
-  'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/tag/v1.0.0';
+const OFFICIAL_RELEASE_NOTES_URL = RELEASE_CONFIG.verifiedGithubReleaseUrl;
 
 const ReleaseNotesView: React.FC<{ body: string }> = ({ body }) => {
   const blocks = parseSafeReleaseNotes(body);
@@ -151,7 +152,7 @@ const PreviousReleasesList: React.FC<{ releases: OfficialStableRelease[] }> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {release.primaryApk && (
+              {!RELEASE_CONFIG.closedBetaActive && release.primaryApk && (
                 <a
                   href={release.primaryApk.downloadUrl}
                   rel="noopener noreferrer"
@@ -179,6 +180,7 @@ const PreviousReleasesList: React.FC<{ releases: OfficialStableRelease[] }> = ({
 };
 
 export const AndroidReleaseSection: React.FC<AndroidReleaseSectionProps> = ({
+  onNavigate,
   showFullDetails = true,
 }) => {
   const { data, isRefreshing, refresh } = useGithubReleases();
@@ -237,7 +239,10 @@ export const AndroidReleaseSection: React.FC<AndroidReleaseSectionProps> = ({
                     <span aria-hidden="true" className="text-white/25">
                       ·
                     </span>
-                    <StatusText status="Available" prefix="GitHub Releases" />
+                    <StatusText
+                      status={RELEASE_CONFIG.closedBetaActive ? 'In Development' : 'Available'}
+                      prefix={RELEASE_CONFIG.closedBetaActive ? 'Closed Beta' : 'GitHub Releases'}
+                    />
                   </p>
                 </div>
               </div>
@@ -306,83 +311,135 @@ export const AndroidReleaseSection: React.FC<AndroidReleaseSectionProps> = ({
               )}
             </div>
 
-            {/* Right Column: Prominent Active Download VEYRA Action Card */}
+            {/* Right Column: Closed Beta CTA (while active) or Official Download Card */}
             <div className="lg:col-span-5 rounded-2xl bg-[#080910] border border-[#38E8FF]/20 p-6 space-y-5">
-              <div className="space-y-1.5">
-                <p className="text-xs font-mono text-[#38E8FF]">
-                  Official APK · GitHub Releases
-                </p>
-                <h3 className="font-display text-xl font-bold text-white tracking-tight">
-                  Download VEYRA {displayVersion}
-                </h3>
-                <p className="text-xs font-mono text-[#A5A9BC] break-all">
-                  {displayFileName} · Android
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <a
-                  href={OFFICIAL_APK_URL}
-                  rel="noopener noreferrer"
-                  className="group w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.34)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-                >
-                  <Download className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-y-0.5" />
-                  <span>Download for Android</span>
-                </a>
-
-                <p className="text-center text-xs font-mono text-[#A5A9BC]">
-                  Official APK · GitHub Releases
-                </p>
-
-                <a
-                  href={OFFICIAL_RELEASE_NOTES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white bg-[#10121D] hover:bg-[#161A2B] border border-white/15 hover:border-[#38E8FF]/45 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
-                >
-                  <span>View Release Notes</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
-                </a>
-              </div>
-
-              {/* SHA-256 Verification Info */}
-              {displaySha256 && (
-                <div className="pt-4 border-t border-white/[0.08] space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white font-medium flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
-                      <span>SHA-256 Verification</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopySha(displaySha256)}
-                      className="inline-flex items-center gap-1 text-[#38E8FF] hover:text-white transition-colors"
-                    >
-                      {copiedSha ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                      <span>{copiedSha ? 'Copied' : 'Copy'}</span>
-                    </button>
+              {RELEASE_CONFIG.closedBetaActive ? (
+                <>
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#38E8FF]">
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      <span>Public APK Downloads Paused</span>
+                    </div>
+                    <h3 className="font-display text-xl font-bold text-white tracking-tight">
+                      Closed Beta via Google Play
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#A5A9BC] leading-relaxed">
+                      VEYRA Browser is currently available only through a limited Closed Beta
+                      program. Public direct APK download links are disabled while testing is
+                      active. Selected applicants receive Google Play testing instructions.
+                    </p>
                   </div>
 
-                  <p className="font-mono text-[11px] text-[#D6DAE8] bg-[#10121D] border border-white/[0.07] rounded-lg p-2.5 break-all">
-                    {displaySha256}
-                  </p>
+                  <div className="space-y-3">
+                    <RouteLink
+                      to="closed-beta"
+                      onNavigate={onNavigate}
+                      className="group w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.34)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+                    >
+                      <FlaskConical className="w-4 h-4 shrink-0" />
+                      <span>Become a Beta Tester</span>
+                      <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </RouteLink>
 
-                  {displayChecksumUrl && (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-[#A5A9BC]/70 bg-[#10121D]/60 border border-white/10 cursor-not-allowed whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>Public APK Download Disabled (Closed Beta)</span>
+                    </button>
+
                     <a
-                      href={displayChecksumUrl}
+                      href={OFFICIAL_RELEASE_NOTES_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-mono text-[#38E8FF] hover:text-white transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white bg-[#10121D] hover:bg-[#161A2B] border border-white/15 hover:border-[#38E8FF]/45 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
                     >
-                      <span>{displayChecksumName}</span>
-                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span>View Release Notes</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
                     </a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-mono text-[#38E8FF]">
+                      Official APK · GitHub Releases
+                    </p>
+                    <h3 className="font-display text-xl font-bold text-white tracking-tight">
+                      Download VEYRA {displayVersion}
+                    </h3>
+                    <p className="text-xs font-mono text-[#A5A9BC] break-all">
+                      {displayFileName} · Android
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <a
+                      href={RELEASE_CONFIG.apkDownloadUrl}
+                      rel="noopener noreferrer"
+                      className="group w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_32px_rgba(0,180,255,0.34)] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+                    >
+                      <Download className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-y-0.5" />
+                      <span>Download for Android</span>
+                    </a>
+
+                    <p className="text-center text-xs font-mono text-[#A5A9BC]">
+                      Official APK · GitHub Releases
+                    </p>
+
+                    <a
+                      href={OFFICIAL_RELEASE_NOTES_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white bg-[#10121D] hover:bg-[#161A2B] border border-white/15 hover:border-[#38E8FF]/45 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+                    >
+                      <span>View Release Notes</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
+                    </a>
+                  </div>
+
+                  {displaySha256 && (
+                    <div className="pt-4 border-t border-white/[0.08] space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-white font-medium flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#38E8FF] shrink-0" />
+                          <span>SHA-256 Verification</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopySha(displaySha256)}
+                          className="inline-flex items-center gap-1 text-[#38E8FF] hover:text-white transition-colors"
+                        >
+                          {copiedSha ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                          <span>{copiedSha ? 'Copied' : 'Copy'}</span>
+                        </button>
+                      </div>
+
+                      <p className="font-mono text-[11px] text-[#D6DAE8] bg-[#10121D] border border-white/[0.07] rounded-lg p-2.5 break-all">
+                        {displaySha256}
+                      </p>
+
+                      {displayChecksumUrl && (
+                        <a
+                          href={displayChecksumUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 font-mono text-[#38E8FF] hover:text-white transition-colors"
+                        >
+                          <span>{displayChecksumName}</span>
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                        </a>
+                      )}
+                    </div>
                   )}
-                </div>
+                </>
               )}
 
               <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2 text-xs text-[#A5A9BC]">
