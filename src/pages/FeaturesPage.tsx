@@ -41,19 +41,20 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
         <div className="space-y-3 max-w-2xl">
           <Breadcrumbs currentLabel="Features" onNavigate={onNavigate} />
           <p className="text-xs font-mono text-[#C4B5FD]">
-            VEYRA Browser · 13 Planned Capabilities
+            VEYRA Browser · Verified v1.0.0 &amp; Roadmap Catalog
           </p>
           <h1
             className="font-display font-bold tracking-tight text-white"
             style={{ fontSize: 'clamp(2rem, 3.8vw, 3.1rem)', textWrap: 'balance' }}
           >
-            Planned Features for Android Browsing
+            Features for Android Browsing
           </h1>
           <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-            Synchronized directly with <span className="font-mono text-white">README.md</span> and{' '}
-            <span className="font-mono text-white">docs/FEATURES.md</span>. Every feature below is
-            planned for the Android application and will move to Implemented only after verified
-            code and device testing land in the repository.
+            Features verified in the published <span className="font-mono text-white">v1.0.0</span>{' '}
+            Android release notes are marked <span className="font-mono text-[#38E8FF]">Available</span>.
+            Capabilities still being refined or not yet verified remain clearly labeled{' '}
+            <span className="font-mono text-[#60A5FA]">In Development</span> or{' '}
+            <span className="font-mono text-[#C4B5FD]">Planned</span>.
           </p>
         </div>
 
@@ -85,11 +86,11 @@ export const FeaturesPage: React.FC<FeaturesPageProps> = ({ onNavigate }) => {
         <div className="flex items-start gap-3.5">
           <Info className="w-5 h-5 text-[#C4B5FD] shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <span className="text-white font-medium">Honest Status Tracking:</span> The official
-            Android repository is currently a Phase 0 documentation and project-planning scaffold.
-            All 13 browser capabilities below are labeled{' '}
-            <span className="font-mono text-[#C4B5FD]">Planned</span> and are not claimed as
-            shipped.
+            <span className="text-white font-medium">Honest Status Tracking:</span> Only features
+            confirmed in the <span className="font-mono text-white">v1.0.0</span> release notes are
+            marked <span className="font-mono text-[#38E8FF]">Available</span>. PC Mode is
+            temporarily hidden while testing continues, and unverified items remain{' '}
+            <span className="font-mono text-[#C4B5FD]">Planned</span>.
           </p>
         </div>
         <a

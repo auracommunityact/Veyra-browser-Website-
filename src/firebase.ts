@@ -57,15 +57,32 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  if (import.meta.env.DEV) {
+    console.error('Firestore Error: ', JSON.stringify(errInfo));
+  }
+  const rawMessage = errInfo.error.toLowerCase();
+  if (rawMessage.includes('quota')) {
+    throw new Error('Quota exceeded. Please try again later.');
+  }
+  if (rawMessage.includes('permission') || rawMessage.includes('denied')) {
+    throw new Error('You do not have permission to complete this request.');
+  }
+  throw new Error(
+    import.meta.env.DEV
+      ? JSON.stringify(errInfo)
+      : 'Unable to complete this request right now. Please try again shortly.'
+  );
 }
 
 async function testConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    if (
+      import.meta.env.DEV &&
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
       console.error('Please check your Firebase configuration.');
     }
   }

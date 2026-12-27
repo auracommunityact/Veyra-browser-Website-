@@ -34,7 +34,7 @@ const PRINCIPLE_ICONS = {
 const SECURITY_DOC_LINKS = [
   {
     label: 'PRIVACY_POLICY.md',
-    note: 'Draft policy template',
+    note: 'Official privacy policy',
     href: REPOSITORY_CONFIG.links.privacyPolicy,
   },
   {
@@ -71,11 +71,11 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
             Privacy Principles &amp; Honest Security Boundaries
           </h1>
           <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-            Every privacy and security commitment below is synchronized directly with{' '}
-            <span className="font-mono text-white">README.md</span>,{' '}
+            Privacy commitments below reflect the <span className="font-mono text-white">v1.0.0</span>{' '}
+            Android release and are synchronized with{' '}
             <span className="font-mono text-white">PRIVACY_POLICY.md</span>,{' '}
-            <span className="font-mono text-white">SECURITY.md</span>, and the engineering design
-            documents in <span className="font-mono text-white">VEYRA-Browser-Android</span>.
+            <span className="font-mono text-white">SECURITY.md</span>, and{' '}
+            <span className="font-mono text-white">docs/SECURITY_ARCHITECTURE.md</span>.
           </p>
         </div>
 
@@ -156,11 +156,11 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate }) => {
           </h2>
         </div>
         <p className="text-sm text-[#A5A9BC] leading-relaxed max-w-4xl">
-          VEYRA Browser is an Android browser project—it{' '}
+          VEYRA Browser is an Android browser—it{' '}
           <strong className="text-white">does not include a built-in VPN</strong>,{' '}
           <strong className="text-white">does not guarantee complete online anonymity</strong>,
           and <strong className="text-white">never silently installs APK files</strong>. Even in
-          private mode, destination websites, internet service providers, employers, schools, and
+          Ghost Mode, destination websites, internet service providers, employers, schools, and
           network operators can still observe standard network traffic.
         </p>
       </section>

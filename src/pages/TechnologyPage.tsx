@@ -93,19 +93,19 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ onNavigate }) =>
         <div className="max-w-3xl space-y-3">
           <Breadcrumbs currentLabel="Technology" onNavigate={onNavigate} />
           <p className="text-xs font-mono text-[#38E8FF]">
-            Android Architecture · Planned Stack
+            Android Architecture · GeckoView &amp; Engineering Direction
           </p>
           <h1
             className="font-display font-bold tracking-tight text-white"
             style={{ fontSize: 'clamp(2rem, 3.8vw, 3.1rem)', textWrap: 'balance' }}
           >
-            Planned Android Technology Stack
+            Android Technology Stack
           </h1>
           <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-            VEYRA Browser’s planned engineering foundation combines Kotlin, Jetpack Compose,
-            Material 3, and Mozilla GeckoView with clean architectural separation. Dependency
-            versions, Android SDK levels, and JDK requirements will be pinned when the Android app
-            module is added.
+            Mozilla GeckoView powers the published <span className="font-mono text-white">v1.0.0</span>{' '}
+            Android browser release, paired with automated GitHub Actions workflows. Remaining
+            components reflect the modular Android architecture direction documented in{' '}
+            <span className="font-mono text-white">docs/ARCHITECTURE.md</span>.
           </p>
         </div>
 
@@ -121,8 +121,8 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ onNavigate }) =>
         </a>
       </div>
 
-      {/* 9 Planned Technologies Grid */}
-      <section aria-label="Planned Technologies" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* Technology Stack Grid */}
+      <section aria-label="Technology Stack" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {TECHNOLOGY_STACK.map((tech) => (
           <article
             key={tech.id}

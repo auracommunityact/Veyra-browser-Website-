@@ -35,6 +35,7 @@ import {
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { RouteLink } from '../components/RouteLink';
 import { VeyraLogo } from '../components/VeyraLogo';
+import { GooglePlayBadge } from '../components/GooglePlayBadge';
 
 interface ClosedBetaPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -54,6 +55,7 @@ const INITIAL_FORM: BetaRegistrationInput = {
 
 export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) => {
   const formRef = useRef<HTMLDivElement | null>(null);
+  const inFlightRef = useRef(false);
 
   const [form, setForm] = useState<BetaRegistrationInput>(INITIAL_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -93,7 +95,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
   };
 
   const submitApplication = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || inFlightRef.current) return;
 
     setSubmitError(null);
     setCanRetry(false);
@@ -104,6 +106,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
     }
 
     setFieldErrors({});
+    inFlightRef.current = true;
     setIsSubmitting(true);
     try {
       const res = await submitBetaApplication(form);
@@ -125,6 +128,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
       }
       setForm(INITIAL_FORM);
     } finally {
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -223,6 +227,10 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                 <ArrowRight className="w-4 h-4 text-[#38E8FF] shrink-0" />
               </RouteLink>
             </div>
+
+            <div className="pt-1">
+              <GooglePlayBadge align="start" compact showNote />
+            </div>
           </div>
 
           {/* Transparent Program Highlights */}
@@ -293,12 +301,11 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
               >
                 <AlertCircle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold text-amber-200">Backend Setup Pending</p>
+                  <p className="font-semibold text-amber-200">Registrations Temporarily Unavailable</p>
                   <p className="mt-1 text-amber-100/85">
-                    Live submissions require deploying the{' '}
-                    <span className="font-mono">veyra-beta-api</span> Cloudflare Worker and setting{' '}
-                    <span className="font-mono">VITE_BETA_API_ENDPOINT</span>. Submissions will not
-                    be accepted or faked until that endpoint is connected.
+                    Online beta registrations are temporarily unavailable. Please check back soon.
+                    No applications are accepted or confirmed while the registration service is
+                    offline.
                   </p>
                 </div>
               </div>
@@ -625,17 +632,19 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
           <aside className="lg:col-span-4 space-y-5">
             <div className="veyra-glass-card rounded-2xl p-6 space-y-4">
               <h3 className="font-display text-base font-semibold text-white">
-                How Selection Works
+                How Google Play Closed Beta Works
               </h3>
               <ol className="space-y-3 text-xs text-[#A5A9BC] leading-relaxed list-decimal list-inside">
-                <li>Submit your application with your Google Play Gmail address and device info.</li>
-                <li>Our team reviews applications manually to balance device compatibility.</li>
-                <li>Approved testers are added to Google Play Console Closed Testing.</li>
-                <li>Selected testers receive the official Google Play opt-in link and instructions.</li>
+                <li><strong className="text-white">Apply:</strong> Submit your Google Play Gmail address and Android device details.</li>
+                <li><strong className="text-white">Review:</strong> Our team manually reviews applications across Android versions and hardware.</li>
+                <li><strong className="text-white">Selection:</strong> Approved testers are added to Google Play Console Closed Testing.</li>
+                <li><strong className="text-white">Google Play Opt-In:</strong> Selected testers receive official opt-in instructions by email.</li>
+                <li><strong className="text-white">Install:</strong> Accept the opt-in invitation and install VEYRA Browser through Google Play.</li>
+                <li><strong className="text-white">Feedback:</strong> Share bug reports and usability feedback through our Support page.</li>
               </ol>
               <p className="text-[11px] text-[#8B91A8] pt-2 border-t border-white/[0.08]">
                 Submitting this form confirms your application only and does not guarantee
-                acceptance.
+                immediate access. No public Play Store link is issued prior to selection.
               </p>
             </div>
 
@@ -661,13 +670,6 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                 >
                   Read Privacy Policy →
                 </a>
-                <RouteLink
-                  to="delete-account"
-                  onNavigate={onNavigate}
-                  className="text-[#A5A9BC] hover:text-white transition-colors"
-                >
-                  Request Data / Account Deletion →
-                </RouteLink>
               </div>
             </div>
           </aside>

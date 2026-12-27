@@ -130,10 +130,8 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate }) => {
     try {
       const records = await listSupportSubmissions(user.uid, isAdmin);
       setSubmissions(records);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to load submitted reports right now.';
-      setListError(message.includes('permission') ? 'Access denied by database rules.' : message);
+    } catch {
+      setListError('Unable to load submitted reports right now. Please try again shortly.');
     } finally {
       setLoadingList(false);
     }

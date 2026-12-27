@@ -113,9 +113,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         );
         return null;
       }
-      const message =
-        error instanceof Error ? error.message : 'Unable to complete Google Sign-In.';
-      setAuthError(message);
+      setAuthError('Unable to complete Google sign-in right now. Please try again.');
       return null;
     } finally {
       setIsSigningIn(false);
@@ -146,9 +144,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         );
         return null;
       }
-      const message =
-        error instanceof Error ? error.message : 'Unable to re-authenticate with Google.';
-      setAuthError(message);
+      setAuthError('Unable to verify your Google account right now. Please try again.');
       return null;
     } finally {
       setIsSigningIn(false);

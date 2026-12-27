@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
 import {
   NOT_FOUND_SEO,
+  PUBLIC_NAV_ROUTES,
   PUBLIC_ROUTES,
   ROUTE_SEO,
   buildStructuredDataForRoute,
@@ -39,7 +40,7 @@ function replaceMetaTag(
 }
 
 function buildPrerenderedRootMarkup(meta: RouteSeoMetadata): string {
-  const navLinks = PUBLIC_ROUTES.map((r) => {
+  const navLinks = PUBLIC_NAV_ROUTES.map((r) => {
     const item = ROUTE_SEO[r];
     return `<a href="${item.path}">${escapeHtml(item.breadcrumbName)}</a>`;
   }).join(' · ');
@@ -50,7 +51,7 @@ function buildPrerenderedRootMarkup(meta: RouteSeoMetadata): string {
 
   const repoSectionHtml =
     meta.route === 'home'
-      ? `<section><h2>Official Android Repository &amp; Documentation</h2><p>Explore the VEYRA Browser Android repository, read architecture and roadmap documentation, and follow development updates on GitHub. Status: Phase 0 documentation and project-planning scaffold (no release APK published yet).</p><p>Repository: ${escapeHtml(REPOSITORY_CONFIG.name)} (${escapeHtml(REPOSITORY_CONFIG.branch)}) · Organization: ${escapeHtml(REPOSITORY_CONFIG.organization)} · Platform: ${escapeHtml(REPOSITORY_CONFIG.platform)} · Planned Stack: ${escapeHtml(REPOSITORY_CONFIG.technologySummary)} · License: ${escapeHtml(REPOSITORY_CONFIG.license)}</p><nav aria-label="Official repository links"><a href="${escapeHtml(REPOSITORY_CONFIG.links.repository)}" target="_blank" rel="noopener noreferrer">View on GitHub</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.readme)}" target="_blank" rel="noopener noreferrer">README</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.roadmap)}" target="_blank" rel="noopener noreferrer">ROADMAP</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.changelog)}" target="_blank" rel="noopener noreferrer">CHANGELOG</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.privacyPolicy)}" target="_blank" rel="noopener noreferrer">Privacy Policy</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.termsOfUse)}" target="_blank" rel="noopener noreferrer">Terms of Use</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.security)}" target="_blank" rel="noopener noreferrer">Security</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.contributing)}" target="_blank" rel="noopener noreferrer">Contributing</a></nav></section>`
+      ? `<section><h2>Official Android Repository &amp; Documentation</h2><p>Explore the VEYRA Browser Android repository, read v1.0.0 release notes and architecture documentation, and follow Closed Beta updates on GitHub. Status: v1.0.0 released; active distribution runs through a limited Google Play Closed Beta program.</p><p>Repository: ${escapeHtml(REPOSITORY_CONFIG.name)} (${escapeHtml(REPOSITORY_CONFIG.branch)}) · Organization: ${escapeHtml(REPOSITORY_CONFIG.organization)} · Platform: ${escapeHtml(REPOSITORY_CONFIG.platform)} · Stack: ${escapeHtml(REPOSITORY_CONFIG.technologySummary)} · License: ${escapeHtml(REPOSITORY_CONFIG.license)}</p><nav aria-label="Official repository links"><a href="${escapeHtml(REPOSITORY_CONFIG.links.repository)}" target="_blank" rel="noopener noreferrer">View on GitHub</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.readme)}" target="_blank" rel="noopener noreferrer">README</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.roadmap)}" target="_blank" rel="noopener noreferrer">ROADMAP</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.changelog)}" target="_blank" rel="noopener noreferrer">CHANGELOG</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.privacyPolicy)}" target="_blank" rel="noopener noreferrer">Privacy Policy</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.termsOfUse)}" target="_blank" rel="noopener noreferrer">Terms of Use</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.security)}" target="_blank" rel="noopener noreferrer">Security</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.contributing)}" target="_blank" rel="noopener noreferrer">Contributing</a></nav></section>`
       : '';
 
   return `<div id="root"><header><a href="/">${escapeHtml(BRAND_CONFIG.name)}</a><nav aria-label="Primary navigation">${navLinks}</nav></header><main><h1>${escapeHtml(meta.prerenderHeading)}</h1><p>${escapeHtml(meta.prerenderSummary)}</p><ul>${highlightsHtml}</ul>${repoSectionHtml}</main><footer><p>${escapeHtml(BRAND_CONFIG.name)} — ${escapeHtml(BRAND_CONFIG.description)} Developed by ${escapeHtml(BRAND_CONFIG.developer)}.</p><a href="${escapeHtml(REPOSITORY_CONFIG.links.repository)}" target="_blank" rel="noopener noreferrer">GitHub: ${escapeHtml(REPOSITORY_CONFIG.name)}</a></footer></div>`;
@@ -106,7 +107,7 @@ function buildNotFoundHtml(baseHtml: string): string {
   html = replaceMetaTag(html, 'name', 'twitter:description', NOT_FOUND_SEO.description);
   html = html.replace(/<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/i, '');
 
-  const navLinks = PUBLIC_ROUTES.map((r) => {
+  const navLinks = PUBLIC_NAV_ROUTES.map((r) => {
     const item = ROUTE_SEO[r];
     return `<a href="${item.path}">${escapeHtml(item.breadcrumbName)}</a>`;
   }).join(' · ');
@@ -139,6 +140,7 @@ export default defineConfig(() => {
     build: {
       outDir: 'dist',
       emptyOutDir: true,
+      sourcemap: false,
     },
     plugins: [
       react(),
@@ -193,6 +195,16 @@ export default defineConfig(() => {
             fs.writeFileSync(
               path.resolve(adminBetaDir, 'index.html'),
               buildRouteHtml(baseHtml, 'admin-beta-testers'),
+              'utf8'
+            );
+
+            // Generate /release-status/ alias forwarding cleanly to canonical /download/
+            const releaseStatusDir = path.resolve(distDir, 'release-status');
+            fs.mkdirSync(releaseStatusDir, { recursive: true });
+            const downloadMeta = ROUTE_SEO.download;
+            fs.writeFileSync(
+              path.resolve(releaseStatusDir, 'index.html'),
+              `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(downloadMeta.title)}</title><meta name="robots" content="noindex, follow" /><link rel="canonical" href="${escapeHtml(downloadMeta.canonicalUrl)}" /><meta http-equiv="refresh" content="0; url=/download/" /></head><body><p>Redirecting to <a href="/download/">Release Status</a>...</p></body></html>\n`,
               'utf8'
             );
 

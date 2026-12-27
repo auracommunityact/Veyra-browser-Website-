@@ -207,7 +207,7 @@ export async function submitBetaApplication(
       ok: false,
       code: 'BACKEND_NOT_CONFIGURED',
       error:
-        'The Closed Beta registration API is not configured yet. Deploy the veyra-beta-api Cloudflare Worker and set VITE_BETA_API_ENDPOINT to enable live submissions.',
+        'The Closed Beta registration service is temporarily unavailable. Please try again later.',
     };
   }
 
@@ -271,7 +271,7 @@ export async function checkBetaApplicationStatus(params: {
       ok: false,
       code: 'BACKEND_NOT_CONFIGURED',
       error:
-        'Status checks require the deployed veyra-beta-api Worker (VITE_BETA_API_ENDPOINT).',
+        'Application status checks are temporarily unavailable. Please try again later.',
     };
   }
 
@@ -343,7 +343,7 @@ export function computeBetaStats(records: BetaTesterRecord[]): BetaStats {
 function assertConfigured(): void {
   if (!CLOSED_BETA_CONFIG.isConfigured) {
     throw new Error(
-      'The Closed Beta API is not configured yet. Deploy veyra-beta-api and set VITE_BETA_API_ENDPOINT.'
+      'The Closed Beta service is temporarily unavailable. Please try again later.'
     );
   }
 }

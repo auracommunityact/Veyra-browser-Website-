@@ -260,7 +260,7 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({
                   {user.email || user.displayName || 'Google Account'}
                 </p>
                 <p className="text-[11px] font-mono text-[#A5A9BC] break-all">
-                  Firebase UID: {user.uid}
+                  Account ID: {user.uid}
                 </p>
               </div>
               <button
@@ -286,14 +286,13 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({
                   />
                   <div className="space-y-1.5">
                     <p className="text-sm font-semibold text-white">
-                      Secure Deletion Backend Not Configured Yet
+                      Account Deletion Service Temporarily Unavailable
                     </p>
                     <p className="text-xs sm:text-sm text-amber-100/85 leading-relaxed">
-                      This static website has no deployed server-side account-deletion endpoint yet,
-                      so the final deletion button is intentionally disabled. No account or data
-                      will be reported as deleted until the backend endpoint verifies your ID token,
-                      cleans up all associated records, and deletes your Firebase Authentication
-                      account.
+                      The automated deletion service is currently unavailable, so the final
+                      deletion button is intentionally disabled. No account or data will be
+                      reported as deleted until the verification service confirms permanent removal
+                      of your associated records and sign-in account.
                     </p>
                   </div>
                 </div>
@@ -403,11 +402,11 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({
           </div>
           <ol className="space-y-2.5 text-sm text-[#C8CCE0] list-decimal list-inside leading-relaxed">
             <li>Open this page and click <strong className="text-white">Continue with Google</strong>.</li>
-            <li>Verify your account email and Firebase UID shown after signing in.</li>
+            <li>Verify your account email and Account ID shown after signing in.</li>
             <li>Check the permanent-deletion acknowledgement and type <span className="font-mono text-white">DELETE</span>.</li>
             <li>If prompted, re-authenticate with Google to confirm recent sign-in.</li>
             <li>Submit the deletion request to the live VEYRA account-deletion service.</li>
-            <li>After data cleanup and Auth removal both succeed, you are signed out and returned to the homepage.</li>
+            <li>After data cleanup and sign-in removal both succeed, you are signed out and returned to the homepage.</li>
           </ol>
         </section>
 
@@ -421,23 +420,20 @@ export const DeleteAccountPage: React.FC<DeleteAccountPageProps> = ({
           </div>
           <ul className="space-y-2.5 text-sm text-[#C8CCE0] leading-relaxed">
             <li>
-              <strong className="text-white">Firebase Authentication account</strong> — your sign-in
-              record and linked Google provider entry (removed only after data cleanup completes).
+              <strong className="text-white">Sign-in account</strong> — your authentication record
+              and linked Google sign-in entry (removed only after data cleanup completes).
             </li>
             <li>
-              <strong className="text-white">User profile (<code className="font-mono text-xs text-[#38E8FF]">users/&#123;uid&#125;</code>)</strong>{' '}
-              — display name, email address, and profile timestamps stored in Firestore.
+              <strong className="text-white">Account profile</strong> — display name, email address,
+              and profile timestamps associated with your account.
             </li>
             <li>
-              <strong className="text-white">Support submissions (<code className="font-mono text-xs text-[#38E8FF]">supportSubmissions</code>)</strong>{' '}
-              — bug reports, feature requests, and feedback documents where{' '}
-              <code className="font-mono text-xs text-[#38E8FF]">ownerId == uid</code>.
+              <strong className="text-white">Support submissions</strong> — bug reports, feature
+              requests, and feedback messages submitted under your account.
             </li>
             <li className="text-[#A5A9BC] text-xs leading-relaxed pt-1">
-              Note: This website codebase does not store files in Firebase Storage. Any additional
-              Firestore collections or Storage paths used exclusively by the VEYRA Android app must
-              be confirmed in the Android repository and included in the backend cleanup job before
-              enabling deletion.
+              Note: This website does not store uploaded user files in cloud file storage. Other
+              users&rsquo; submissions and public project documentation are never affected.
             </li>
           </ul>
         </section>

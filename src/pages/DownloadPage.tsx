@@ -52,7 +52,7 @@ export const DownloadPage: React.FC<DownloadPageProps> = ({ onNavigate }) => {
               Repository Changelog
             </h2>
             <p className="mt-1.5 text-sm text-[#A5A9BC] max-w-2xl">
-              Verified unreleased repository milestones tracked in{' '}
+              Verified release and repository milestones tracked alongside{' '}
               <span className="font-mono text-white">CHANGELOG.md</span> on branch{' '}
               <span className="font-mono text-white">{REPOSITORY_CONFIG.branch}</span>.
             </p>

@@ -33,6 +33,7 @@ import { useGithubReleases } from '../hooks/useGithubReleases';
 import { VeyraLogo } from './VeyraLogo';
 import { StatusText } from './StatusText';
 import { RouteLink } from './RouteLink';
+import { GooglePlayBadge } from './GooglePlayBadge';
 
 interface AndroidReleaseSectionProps {
   onNavigate: (page: PageRoute) => void;
@@ -441,6 +442,14 @@ export const AndroidReleaseSection: React.FC<AndroidReleaseSectionProps> = ({
                   )}
                 </>
               )}
+
+              {/* Public Google Play Store Listing Status (Distinct from Closed Beta) */}
+              <div className="pt-4 border-t border-white/[0.08] space-y-2">
+                <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#A5A9BC]">
+                  Public Store Availability
+                </p>
+                <GooglePlayBadge align="start" compact showNote />
+              </div>
 
               <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2 text-xs text-[#A5A9BC]">
                 <span className="font-mono truncate">{REPOSITORY_CONFIG.name}</span>

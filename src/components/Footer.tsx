@@ -202,13 +202,6 @@ export const Footer: React.FC<FooterProps> = ({
             >
               Terms of Use (GitHub)
             </a>
-            <RouteLink
-              to="delete-account"
-              onNavigate={onNavigate}
-              className="hover:text-white transition-colors focus-visible:outline-none focus-visible:underline"
-            >
-              Delete Account
-            </RouteLink>
             <button
               type="button"
               onClick={() => onOpenLegal('privacy-policy')}

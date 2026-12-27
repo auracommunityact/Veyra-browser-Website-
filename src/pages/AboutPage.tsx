@@ -49,9 +49,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         </h1>
 
         <p className="text-base sm:text-lg text-[#A5A9BC] leading-relaxed max-w-3xl">
-          {BRAND_CONFIG.description} Currently in Phase 0 (documentation and project-planning
-          scaffold), the project is designed openly with clear architecture, security, and feature
-          specifications before implementation begins.
+          {BRAND_CONFIG.description} Following the initial v1.0.0 Android release, active testing
+          is running through a limited Google Play Closed Beta program to validate performance,
+          stability, and device compatibility across real-world hardware.
         </p>
       </section>
 
@@ -79,9 +79,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             Honest Milestone Discipline
           </h2>
           <p className="text-sm text-[#A5A9BC] leading-relaxed">
-            Features described in the repository are explicitly marked Planned until implemented
-            and verified in Android source code. We never advertise unfinished capabilities or
-            publish placeholder release APKs.
+            Features confirmed in the published v1.0.0 release notes are clearly separated from
+            active Closed Beta work and planned milestones. We never advertise unverified features
+            as shipped.
           </p>
         </article>
 
@@ -189,7 +189,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             Frequently Asked Questions
           </h2>
           <p className="text-sm text-[#A5A9BC]">
-            Accurate answers grounded directly in the official VEYRA-Browser-Android repository.
+            Accurate answers grounded directly in verified v1.0.0 release notes and official
+            VEYRA-Browser-Android documentation.
           </p>
         </div>
 

@@ -29,12 +29,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
-    console.error('[VEYRA Browser Website] Fatal rendering error:', error);
-    if (errorInfo.componentStack) {
-      console.error('[VEYRA Browser Website] Component stack:', errorInfo.componentStack);
+    if (import.meta.env.DEV) {
+      console.error('[VEYRA Browser Website] Fatal rendering error:', error);
+      if (errorInfo.componentStack) {
+        console.error('[VEYRA Browser Website] Component stack:', errorInfo.componentStack);
+      }
     }
     this.setState({
-      componentStack: errorInfo.componentStack ?? null,
+      componentStack: import.meta.env.DEV ? (errorInfo.componentStack ?? null) : null,
     });
   }
 
@@ -76,19 +78,21 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </div>
 
             <p className="text-sm text-[#A5A9BC] leading-relaxed">
-              The interface encountered a runtime error while rendering this view. Diagnostic details
-              have been logged to the browser console.
+              The interface encountered an unexpected error while loading this view. Please reload
+              the page or return to the homepage.
             </p>
 
-            <div className="rounded-xl bg-[#080910] border border-white/10 p-4 font-mono text-xs text-rose-200 break-words">
-              <p className="font-semibold text-white mb-1">Error Details:</p>
-              <p>{errorMessage}</p>
-              {isDev && this.state.componentStack && (
-                <pre className="mt-3 pt-3 border-t border-white/10 text-[11px] text-[#A5A9BC] overflow-x-auto whitespace-pre-wrap">
-                  {this.state.componentStack}
-                </pre>
-              )}
-            </div>
+            {isDev && (
+              <div className="rounded-xl bg-[#080910] border border-white/10 p-4 font-mono text-xs text-rose-200 break-words">
+                <p className="font-semibold text-white mb-1">Development Error Details:</p>
+                <p>{errorMessage}</p>
+                {this.state.componentStack && (
+                  <pre className="mt-3 pt-3 border-t border-white/10 text-[11px] text-[#A5A9BC] overflow-x-auto whitespace-pre-wrap">
+                    {this.state.componentStack}
+                  </pre>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button

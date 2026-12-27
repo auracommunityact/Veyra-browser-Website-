@@ -37,9 +37,9 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({ onNavigate }) => {
             Development Roadmap
           </h1>
           <p className="text-sm sm:text-base text-[#A5A9BC] leading-relaxed">
-            Every milestone below is synchronized with the official VEYRA-Browser-Android
-            repository. This roadmap describes intended work, not completed functionality—priorities
-            and scope may evolve as engineering progresses.
+            Follow verified milestones completed across Phase 0 and the{' '}
+            <span className="font-mono text-white">v1.0.0</span> release, active Google Play
+            Closed Beta testing, and planned future Android browser updates.
           </p>
         </div>
 
@@ -71,11 +71,13 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({ onNavigate }) => {
         <div className="flex items-start gap-3">
           <Info className="w-4 h-4 text-[#38E8FF] shrink-0 mt-0.5" />
           <p>
-            Status labels match verified repository evidence:{' '}
+            Status labels match verified release evidence:{' '}
             <span className="text-[#38E8FF] font-mono">Implemented</span> /{' '}
-            <span className="text-[#38E8FF] font-mono">Available</span> items exist in the repo
-            today; <span className="text-[#60A5FA] font-mono">In Development</span> marks the active
-            phase; <span className="text-[#C4B5FD] font-mono">Planned</span> marks upcoming work.
+            <span className="text-[#38E8FF] font-mono">Available</span> items are verified in{' '}
+            <span className="font-mono text-white">v1.0.0</span> or the official repository;{' '}
+            <span className="text-[#60A5FA] font-mono">In Development</span> marks active Closed
+            Beta and ongoing engineering; <span className="text-[#C4B5FD] font-mono">Planned</span>{' '}
+            marks upcoming work.
           </p>
         </div>
       </div>

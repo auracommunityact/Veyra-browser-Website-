@@ -45,7 +45,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
               <FileText className="w-5 h-5 text-[#C4B5FD]" />
             )}
             <h2 id="legal-modal-title" className="text-lg font-semibold text-white">
-              {isPrivacy ? 'Privacy Policy (Draft Summary)' : 'Terms of Use (Draft Summary)'}
+              {isPrivacy ? 'Privacy Policy (Summary)' : 'Terms of Use (Summary)'}
             </h2>
           </div>
           <button
@@ -62,15 +62,14 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
           {isPrivacy ? (
             <>
               <p className="text-xs font-mono text-[#38E8FF]">
-                {BRAND_CONFIG.name} · Draft synchronized with PRIVACY_POLICY.md
+                {BRAND_CONFIG.name} · Synchronized with PRIVACY_POLICY.md
               </p>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">1. Draft Status &amp; Scope</h3>
+                <h3 className="text-base font-semibold text-white">1. Scope &amp; Current Release</h3>
                 <p>
-                  The repository privacy policy is currently a draft template describing intended
-                  privacy principles for {BRAND_CONFIG.name} for Android by {BRAND_CONFIG.developer}.
-                  It must be reviewed and completed against actual application behavior prior to
-                  public release.
+                  This summary reflects the official privacy policy for {BRAND_CONFIG.name} for
+                  Android by {BRAND_CONFIG.developer}. Review the full policy document on GitHub
+                  for complete details covering v1.0.0 and Closed Beta testing.
                 </p>
               </section>
               <section className="space-y-2">
@@ -78,37 +77,36 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
                 <p>
                   Browsers process visited URLs, page content, cookies, cache, downloads, and site
                   permissions. Permissions (camera, microphone, location, notifications, file
-                  access) are intended to be requested only when needed and explained in context.
+                  access) are requested only when needed and explained in context.
                 </p>
               </section>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">3. Private Browsing &amp; External Sites</h3>
+                <h3 className="text-base font-semibold text-white">3. Ghost Mode &amp; External Sites</h3>
                 <p>
                   Searches and external websites are governed by their own privacy policies. Private
-                  browsing cannot hide activity from destination websites, network operators,
-                  employers, schools, or internet service providers.
+                  browsing (Ghost Mode) cannot hide activity from destination websites, network
+                  operators, employers, schools, or internet service providers.
                 </p>
               </section>
               <section className="space-y-2">
                 <h3 className="text-base font-semibold text-white">4. Diagnostics &amp; Downloads</h3>
                 <p>
-                  No analytics, advertising SDK, crash-reporting service, or telemetry provider is
-                  assumed. Downloaded files follow Android storage rules and are not uploaded unless
-                  a disclosed user-requested feature requires it.
+                  No third-party advertising SDK is assumed. Downloaded files follow Android storage
+                  rules and are not uploaded unless a disclosed user-requested feature requires it.
                 </p>
               </section>
             </>
           ) : (
             <>
               <p className="text-xs font-mono text-[#C4B5FD]">
-                {BRAND_CONFIG.name} · Draft synchronized with TERMS_OF_USE.md &amp; LICENSE.md
+                {BRAND_CONFIG.name} · Synchronized with TERMS_OF_USE.md &amp; LICENSE.md
               </p>
               <section className="space-y-2">
-                <h3 className="text-base font-semibold text-white">1. Draft Status &amp; Acceptance</h3>
+                <h3 className="text-base font-semibold text-white">1. Scope &amp; Acceptance</h3>
                 <p>
-                  The repository Terms of Use are currently a draft template for {BRAND_CONFIG.name},
-                  published by {BRAND_CONFIG.developer}, and will undergo final legal review before
-                  public app distribution.
+                  These Terms of Use summarize key conditions for using {BRAND_CONFIG.name},
+                  published by {BRAND_CONFIG.developer}, during the v1.0.0 release and Google Play
+                  Closed Beta testing phase.
                 </p>
               </section>
               <section className="space-y-2">
@@ -123,8 +121,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, onClose }) => {
                 <h3 className="text-base font-semibold text-white">3. Downloads &amp; Availability</h3>
                 <p>
                   Users remain responsible for deciding whether a downloaded file is trustworthy to
-                  open or install. Android security warnings and confirmation screens must never be
-                  bypassed. Features may change during development.
+                  open or install. Android security warnings and confirmation screens are never
+                  bypassed. Features may evolve across releases and Closed Beta updates.
                 </p>
               </section>
               <section className="space-y-2">

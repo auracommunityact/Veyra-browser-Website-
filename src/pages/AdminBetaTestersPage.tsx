@@ -715,13 +715,11 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               <AlertCircle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-amber-200">
-                  Cloudflare D1 API Endpoint Not Configured
+                  Registration API Temporarily Unavailable
                 </p>
                 <p className="mt-0.5 text-amber-100/85">
-                  Deploy <span className="font-mono">workers/veyra-beta-api</span> with the{' '}
-                  <span className="font-mono">BETA_DB</span> D1 binding (<span className="font-mono">veyra-beta-db</span>)
-                  and set <span className="font-mono">VITE_BETA_API_ENDPOINT</span> in GitHub
-                  Actions repository variables to load applications, statistics, and audit logs.
+                  The Closed Beta API endpoint is not currently configured for this build.
+                  Applications, statistics, and audit logs will load once connected.
                 </p>
               </div>
             </div>
@@ -731,10 +729,8 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
             <div className="rounded-xl bg-[#141728] border border-white/12 p-3.5 flex items-start gap-2.5 text-xs text-[#D6DAE8]">
               <MailWarning className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               <span>
-                Email notifications are not configured yet on <span className="font-mono">veyra-beta-api</span>{' '}
-                (set Worker secrets <span className="font-mono">RESEND_API_KEY</span> and{' '}
-                <span className="font-mono">EMAIL_FROM</span>). Registrations are still saved
-                safely in Cloudflare D1.
+                Email notifications are currently disabled on the server. Registrations are still
+                saved safely.
               </span>
             </div>
           )}
@@ -743,7 +739,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
             <div className="veyra-glass-card rounded-2xl overflow-hidden">
               <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
                 <p className="text-xs text-[#A5A9BC]">
-                  Server-recorded administrative actions stored in <span className="font-mono text-white">beta_audit_logs</span>.
+                  Server-recorded administrative actions.
                 </p>
                 <button
                   type="button"
@@ -806,7 +802,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               </p>
               <ol className="space-y-3 text-sm text-[#D6DAE8] list-decimal list-inside leading-relaxed">
                 <li>Applicant submits the registration form on <span className="font-mono text-[#38E8FF]">/closed-beta/</span>.</li>
-                <li>Registration is saved server-side in Cloudflare D1 with <span className="font-mono text-amber-300">pending</span> status.</li>
+                <li>Registration is saved server-side with <span className="font-mono text-amber-300">pending</span> status.</li>
                 <li>Admin reviews the application, device model, and Android version.</li>
                 <li>Admin approves selected applicants (<span className="font-mono text-emerald-300">approved</span>).</li>
                 <li>Admin selects approved testers and clicks <strong>Copy Approved Gmail List</strong>.</li>
