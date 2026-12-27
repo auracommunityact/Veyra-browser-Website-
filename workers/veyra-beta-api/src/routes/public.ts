@@ -11,7 +11,11 @@ import {
   randomHex,
   sha256Hex,
 } from '../utils/crypto';
-import { isValidGmail, validateRegistrationPayload } from '../utils/validation';
+import {
+  isValidBetaStatus,
+  isValidGmail,
+  validateRegistrationPayload,
+} from '../utils/validation';
 import { extractBearerToken, verifyGoogleOrFirebaseIdToken } from '../middleware/auth';
 import { jsonResponse } from '../middleware/cors';
 import { checkRegistrationRateLimit, checkStatusLookupRateLimit } from '../services/rateLimit';
@@ -22,6 +26,36 @@ const SUCCESS_MESSAGE =
 
 const MANUAL_PLAY_NOTICE =
   'Approval does not automatically grant Google Play testing access. Google Play Console enrollment is completed manually by an administrator.';
+
+type ApplicationStatusRow = Pick<
+  BetaApplicationRow,
+  'reference_code' | 'status' | 'created_at' | 'updated_at' | 'invited_at'
+>;
+
+function isApplicationStatusRow(value: unknown): value is ApplicationStatusRow {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const hasRef =
+    'reference_code' in value &&
+    typeof value.reference_code === 'string' &&
+    value.reference_code.length > 0;
+  const hasStatus = 'status' in value && isValidBetaStatus(value.status);
+  const hasCreatedAt =
+    'created_at' in value &&
+    typeof value.created_at === 'string' &&
+    value.created_at.length > 0;
+  const hasUpdatedAt =
+    'updated_at' in value &&
+    typeof value.updated_at === 'string' &&
+    value.updated_at.length > 0;
+  const hasInvitedAt =
+    'invited_at' in value &&
+    (value.invited_at === null || typeof value.invited_at === 'string');
+
+  return hasRef && hasStatus && hasCreatedAt && hasUpdatedAt && hasInvitedAt;
+}
 
 function isUniqueConstraintError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -349,10 +383,7 @@ export async function handleApplicationStatus(
     .trim()
     .toUpperCase();
 
-  let row: Pick<
-    BetaApplicationRow,
-    'reference_code' | 'status' | 'created_at' | 'updated_at' | 'invited_at'
-  > | null = null;
+  let row: ApplicationStatusRow | null = null;
 
   try {
     if (bearer) {
@@ -365,25 +396,33 @@ export async function handleApplicationStatus(
           corsOrigin
         );
       }
-      row = await env.BETA_DB.prepare(
+      const candidate = await env.BETA_DB.prepare(
         `SELECT reference_code, status, created_at, updated_at, invited_at
          FROM beta_applications
          WHERE email_canonical = ?
          LIMIT 1`
       )
         .bind(identity.emailCanonical)
-        .first();
+        .first<unknown>();
+
+      if (isApplicationStatusRow(candidate)) {
+        row = candidate;
+      }
     } else if (tokenParam.length >= 24 && tokenParam.length <= 128) {
       // Private random status token issued at registration time (hashed in D1)
       const tokenHash = await sha256Hex(tokenParam);
-      row = await env.BETA_DB.prepare(
+      const candidate = await env.BETA_DB.prepare(
         `SELECT reference_code, status, created_at, updated_at, invited_at
          FROM beta_applications
          WHERE status_token_hash = ?
          LIMIT 1`
       )
         .bind(tokenHash)
-        .first();
+        .first<unknown>();
+
+      if (isApplicationStatusRow(candidate)) {
+        row = candidate;
+      }
     } else if (emailParam && refParam) {
       // Requires BOTH Gmail address and exact reference code to prevent enumeration
       if (!isValidGmail(emailParam) || !/^VEYRA-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(refParam)) {
@@ -405,9 +444,12 @@ export async function handleApplicationStatus(
          LIMIT 1`
       )
         .bind(emailCanonical)
-        .first();
+        .first<unknown>();
 
-      if (candidate && constantTimeEqual(candidate.reference_code.toUpperCase(), refParam)) {
+      if (
+        isApplicationStatusRow(candidate) &&
+        constantTimeEqual(candidate.reference_code.toUpperCase(), refParam)
+      ) {
         row = candidate;
       }
     } else {
