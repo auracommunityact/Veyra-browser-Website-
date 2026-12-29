@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  Mail,
   MailWarning,
   Menu,
   RefreshCw,
@@ -45,12 +46,13 @@ import {
   type BetaTesterRecord,
 } from '../services/betaTesters';
 import { VeyraLogo } from '../components/VeyraLogo';
+import { AdminEmailCenter } from '../components/AdminEmailCenter';
 
 interface AdminBetaTestersPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-type SidebarTab = 'all' | BetaTesterStatus | 'audit' | 'workflow';
+type SidebarTab = 'all' | BetaTesterStatus | 'email-center' | 'audit' | 'workflow';
 
 const STATUS_META: Record<
   BetaTesterStatus,
@@ -140,7 +142,10 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     | null
   >(null);
 
-  const statusFilter = activeTab === 'workflow' || activeTab === 'audit' ? 'all' : activeTab;
+  const statusFilter =
+    activeTab === 'workflow' || activeTab === 'audit' || activeTab === 'email-center'
+      ? 'all'
+      : activeTab;
 
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
     setNotice({ type, text });
@@ -156,7 +161,8 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
       !isAuthorizedAdmin ||
       !CLOSED_BETA_CONFIG.isConfigured ||
       activeTab === 'workflow' ||
-      activeTab === 'audit'
+      activeTab === 'audit' ||
+      activeTab === 'email-center'
     ) {
       return;
     }
@@ -212,7 +218,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
   useEffect(() => {
     if (activeTab === 'audit') {
       void fetchAuditLogs();
-    } else {
+    } else if (activeTab !== 'email-center') {
       void fetchRecords();
     }
   }, [activeTab, fetchRecords, fetchAuditLogs]);
@@ -507,6 +513,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     { id: 'joined', label: 'Joined', count: stats.joined },
     { id: 'completed', label: 'Completed', count: stats.completed },
     { id: 'rejected', label: 'Rejected', count: stats.rejected },
+    { id: 'email-center', label: 'Email Center' },
     { id: 'audit', label: 'Audit Logs' },
     { id: 'workflow', label: 'Google Play Workflow' },
   ];
@@ -551,6 +558,8 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
               <span className="flex items-center gap-2 truncate">
                 {item.id === 'all' ? (
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+                ) : item.id === 'email-center' ? (
+                  <Mail className="w-3.5 h-3.5 shrink-0" />
                 ) : item.id === 'audit' ? (
                   <History className="w-3.5 h-3.5 shrink-0" />
                 ) : item.id === 'workflow' ? (
@@ -653,11 +662,13 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                   ? 'Google Play Closed Testing Workflow'
                   : activeTab === 'audit'
                   ? 'Administrator Audit Logs'
+                  : activeTab === 'email-center'
+                  ? 'Email Center'
                   : 'Closed Beta Testers'}
               </h1>
             </div>
 
-            {activeTab !== 'workflow' && activeTab !== 'audit' && (
+            {activeTab !== 'workflow' && activeTab !== 'audit' && activeTab !== 'email-center' && (
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
@@ -725,7 +736,11 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
             </div>
           )}
 
-          {CLOSED_BETA_CONFIG.isConfigured && !emailConfigured && activeTab !== 'workflow' && activeTab !== 'audit' && (
+          {CLOSED_BETA_CONFIG.isConfigured &&
+            !emailConfigured &&
+            activeTab !== 'workflow' &&
+            activeTab !== 'audit' &&
+            activeTab !== 'email-center' && (
             <div className="rounded-xl bg-[#141728] border border-white/12 p-3.5 flex items-start gap-2.5 text-xs text-[#D6DAE8]">
               <MailWarning className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
               <span>
@@ -735,7 +750,9 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
             </div>
           )}
 
-          {activeTab === 'audit' ? (
+          {activeTab === 'email-center' ? (
+            <AdminEmailCenter user={user} onNotice={showToast} />
+          ) : activeTab === 'audit' ? (
             <div className="veyra-glass-card rounded-2xl overflow-hidden">
               <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
                 <p className="text-xs text-[#A5A9BC]">

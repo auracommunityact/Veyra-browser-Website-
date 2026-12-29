@@ -236,7 +236,13 @@ export const AndroidReleaseSection: React.FC<AndroidReleaseSectionProps> = ({
                     <span aria-hidden="true" className="text-white/25">
                       ·
                     </span>
-                    <span className="font-mono text-white">{displayVersion}</span>
+                    <span className="font-mono text-white tabular-nums">{displayVersion}</span>
+                    <span aria-hidden="true" className="text-white/25">
+                      ·
+                    </span>
+                    <span className="font-mono text-[#A5A9BC] tabular-nums">
+                      Code {RELEASE_CONFIG.versionCode}
+                    </span>
                     <span aria-hidden="true" className="text-white/25">
                       ·
                     </span>
@@ -256,7 +262,10 @@ export const AndroidReleaseSection: React.FC<AndroidReleaseSectionProps> = ({
                     <span>Version</span>
                   </dt>
                   <dd className="mt-1.5 font-mono text-sm font-medium text-white tabular-nums">
-                    {displayVersion}
+                    {displayVersion}{' '}
+                    <span className="text-xs font-normal text-[#A5A9BC]">
+                      (versionCode {RELEASE_CONFIG.versionCode})
+                    </span>
                   </dd>
                 </div>
 

@@ -2,6 +2,7 @@ import type { Env } from './types';
 import { buildSecurityHeaders, handleOptions, jsonResponse, resolveCorsOrigin } from './middleware/cors';
 import { handleApplicationStatus, handleHealth, handleRegister } from './routes/public';
 import { handleAdminRoutes } from './routes/admin';
+import { handleAdminEmailRoutes } from './routes/adminEmail';
 
 function normalizePathname(pathname: string): string {
   if (!pathname || pathname === '/') return '/';
@@ -119,6 +120,12 @@ export default {
       const normalizedUrl = new URL(url.toString());
       normalizedUrl.pathname = normalizedPath;
       return handleAdminRoutes(request, env, normalizedUrl, corsOrigin);
+    }
+
+    if (normalizedPath === '/v1/admin/email' || normalizedPath.startsWith('/v1/admin/email/')) {
+      const normalizedUrl = new URL(url.toString());
+      normalizedUrl.pathname = normalizedPath;
+      return handleAdminEmailRoutes(request, env, normalizedUrl, corsOrigin);
     }
 
     return jsonResponse(

@@ -21,6 +21,8 @@ export interface Env {
   RATE_LIMIT_PER_HOUR?: string;
   RATE_LIMIT_PER_DAY?: string;
   STATUS_RATE_LIMIT_PER_HOUR?: string;
+  ADMIN_EMAIL_LIMIT_PER_HOUR?: string;
+  ADMIN_EMAIL_LIMIT_PER_DAY?: string;
   ADMIN_SESSION_TTL_HOURS?: string;
   // Secrets (configured exclusively via `wrangler secret put`)
   RESEND_API_KEY?: string;
@@ -40,6 +42,7 @@ export const BETA_STATUSES = [
 export type BetaStatus = (typeof BETA_STATUSES)[number];
 export type NotificationStatus = 'pending' | 'sent' | 'failed' | 'not_configured';
 export type ApplicantEmailStatus = 'pending' | 'sent' | 'failed' | 'not_configured' | 'skipped';
+export type AdminEmailStatus = 'sent' | 'failed' | 'not_configured';
 
 export const STATUS_LABELS: Record<BetaStatus, string> = {
   pending: 'Pending Review',
@@ -197,3 +200,48 @@ export function mapAuditLogRow(row: BetaAuditLogRow): BetaAuditLogDto {
     createdAt: row.created_at,
   };
 }
+
+export interface AdminEmailLogRow {
+  id: string;
+  recipient_email: string;
+  sender: string;
+  subject: string;
+  is_test: number;
+  status: AdminEmailStatus;
+  resend_message_id: string | null;
+  error_message: string;
+  actor_email: string;
+  actor_provider: string;
+  created_at: string;
+}
+
+export interface AdminEmailLogDto {
+  id: string;
+  recipientEmail: string;
+  sender: string;
+  subject: string;
+  isTest: boolean;
+  status: AdminEmailStatus;
+  resendMessageId: string | null;
+  errorMessage: string;
+  actorEmail: string;
+  actorProvider: string;
+  createdAt: string;
+}
+
+export function mapAdminEmailLogRow(row: AdminEmailLogRow): AdminEmailLogDto {
+  return {
+    id: row.id,
+    recipientEmail: row.recipient_email,
+    sender: row.sender,
+    subject: row.subject,
+    isTest: row.is_test === 1,
+    status: row.status,
+    resendMessageId: row.resend_message_id,
+    errorMessage: row.error_message,
+    actorEmail: row.actor_email,
+    actorProvider: row.actor_provider,
+    createdAt: row.created_at,
+  };
+}
+

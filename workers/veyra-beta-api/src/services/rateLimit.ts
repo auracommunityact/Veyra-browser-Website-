@@ -101,3 +101,28 @@ export async function checkStatusLookupRateLimit(
   const perHour = parseLimit(env.STATUS_RATE_LIMIT_PER_HOUR, 30);
   return incrementBucket(env, `sts:h:${hourBucket}:${ipHash}`, perHour, 60 * 60 * 1000);
 }
+
+export async function checkAdminEmailRateLimit(
+  actorEmail: string,
+  env: Env
+): Promise<RateLimitResult> {
+  const salt = env.RATE_LIMIT_SALT || 'veyra-beta-rate-limit';
+  const actorHash = await sha256Hex(`${salt}:admin-email:${actorEmail.trim().toLowerCase()}`);
+
+  const hourBucket = Math.floor(Date.now() / (60 * 60 * 1000));
+  const dayBucket = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+
+  const perHour = parseLimit(env.ADMIN_EMAIL_LIMIT_PER_HOUR, 15);
+  const perDay = parseLimit(env.ADMIN_EMAIL_LIMIT_PER_DAY, 50);
+
+  const hourRes = await incrementBucket(
+    env,
+    `aem:h:${hourBucket}:${actorHash}`,
+    perHour,
+    60 * 60 * 1000
+  );
+  if (!hourRes.allowed) return hourRes;
+
+  return incrementBucket(env, `aem:d:${dayBucket}:${actorHash}`, perDay, 24 * 60 * 60 * 1000);
+}
+

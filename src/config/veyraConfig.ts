@@ -93,8 +93,10 @@ export interface ReleaseConfig {
   verifiedGithubReleaseUrl: string;
   /** Official APK filename */
   apkFileName: string;
-  /** Published release tag (e.g. "v1.0.0") */
+  /** Current app version (e.g. "v1.0.2") */
   currentVersion: string;
+  /** Android version code (integer build number) */
+  versionCode: number;
   /** Verified APK file size from GitHub Releases */
   fileSize: string;
   /** Published release date from GitHub Releases */
@@ -148,7 +150,7 @@ export const BRAND_CONFIG = {
   description:
     'VEYRA Browser is a fast, smart, and privacy-focused Android browser by AURA COMMUNITY ACT, built with Mozilla GeckoView and currently offered through a limited Google Play Closed Beta.',
   mission: 'Making everyday Android browsing faster, smarter, and more private.',
-  projectStatusLabel: 'v1.0.0 Released · Closed Beta via Google Play Testing',
+  projectStatusLabel: 'v1.0.2 (Build 3) · Closed Beta via Google Play Testing',
   copyrightYear: 2026,
 } as const;
 
@@ -204,7 +206,8 @@ export const RELEASE_CONFIG: ReleaseConfig = {
   verifiedGithubReleaseUrl:
     'https://github.com/AuraCommunityActOfficial/VEYRA-Browser-Android/releases/tag/v1.0.0',
   apkFileName: 'VEYRA-Browser-v1.0.0-release.apk',
-  currentVersion: 'v1.0.0',
+  currentVersion: 'v1.0.2',
+  versionCode: 3,
   fileSize: '518.16 MB',
   releaseDate: 'Dec 11, 2026',
   minAndroidVersion: null,
