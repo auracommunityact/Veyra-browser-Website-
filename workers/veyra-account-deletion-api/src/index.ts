@@ -65,11 +65,14 @@ let jwkCache: JwkCache | null = null;
 let accessTokenCache: AccessTokenCache | null = null;
 
 function parseAllowedOrigins(raw: string | undefined): Set<string> {
-  const source = raw && raw.trim().length > 0 ? raw : 'https://veyra.auracommunityact.me';
+  const source =
+    raw && raw.trim().length > 0
+      ? raw
+      : 'https://veyra.auracommunityact.me,https://auracommunityact.github.io';
   return new Set(
     source
       .split(',')
-      .map((item) => item.trim())
+      .map((item) => item.trim().replace(/\/+$/, ''))
       .filter((item) => item.length > 0)
   );
 }
@@ -79,10 +82,10 @@ function buildSecurityHeaders(corsOrigin: string | null): Headers {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
+    Vary: 'Origin',
   });
   if (corsOrigin) {
     headers.set('Access-Control-Allow-Origin', corsOrigin);
-    headers.set('Vary', 'Origin');
     headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
     headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     headers.set('Access-Control-Max-Age', '600');
@@ -691,14 +694,15 @@ export default {
     // Strict CORS enforcement — never emit wildcard '*' on authenticated endpoints
     let corsOrigin: string | null = null;
     if (originHeader) {
-      if (!allowedOrigins.has(originHeader)) {
+      const normalizedOrigin = originHeader.trim().replace(/\/+$/, '');
+      if (!allowedOrigins.has(normalizedOrigin)) {
         return jsonResponse(
           { deleted: false, error: 'Origin is not permitted to call this endpoint.' },
           403,
           null
         );
       }
-      corsOrigin = originHeader;
+      corsOrigin = normalizedOrigin;
     }
 
     if (request.method === 'OPTIONS') {

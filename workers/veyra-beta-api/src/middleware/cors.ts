@@ -1,7 +1,9 @@
 import type { Env } from '../types';
 
 export function parseAllowedOrigins(env: Env): string[] {
-  const raw = env.ALLOWED_ORIGINS || 'https://veyra.auracommunityact.me';
+  const raw =
+    env.ALLOWED_ORIGINS ||
+    'https://veyra.auracommunityact.me,https://auracommunityact.github.io';
   return raw
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
