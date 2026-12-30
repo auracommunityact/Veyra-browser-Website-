@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import type { PageRoute } from './config/veyraConfig';
 import {
-  getRoutePath,
+  getAppBasePath,
+  getRouteBrowserPath,
   resolveLegacyHashRoute,
   resolveRouteFromPathname,
 } from './config/seoConfig';
@@ -52,11 +53,12 @@ const NotFoundPage = lazy(() =>
 
 function readInitialRoute(): PageRoute | 'not-found' {
   if (typeof window === 'undefined') return 'home';
+  const appBase = getAppBasePath();
 
-  // Preserve compatibility with legacy hash bookmarks (e.g. /#features -> /features/)
+  // Preserve compatibility with legacy hash bookmarks (e.g. /#features -> /Veyra-browser-Website-/features/)
   const legacyHash = resolveLegacyHashRoute(window.location.hash);
   if (legacyHash) {
-    const canonicalPath = getRoutePath(legacyHash);
+    const canonicalPath = getRouteBrowserPath(legacyHash);
     if (window.location.pathname !== canonicalPath || window.location.hash) {
       window.history.replaceState(null, '', canonicalPath);
     }
@@ -67,9 +69,10 @@ function readInitialRoute(): PageRoute | 'not-found' {
 
   // Normalize missing trailing slash on valid subroutes (e.g. /roadmap -> /roadmap/)
   if (resolved !== 'not-found') {
-    const canonicalPath = getRoutePath(resolved);
+    const canonicalPath = getRouteBrowserPath(resolved);
     if (
       window.location.pathname !== canonicalPath &&
+      window.location.pathname !== `${appBase}index.html` &&
       window.location.pathname !== '/index.html'
     ) {
       window.history.replaceState(null, '', canonicalPath + window.location.hash);
@@ -90,7 +93,7 @@ export default function App() {
     const handleRouteSync = () => {
       const legacyHash = resolveLegacyHashRoute(window.location.hash);
       if (legacyHash) {
-        const canonicalPath = getRoutePath(legacyHash);
+        const canonicalPath = getRouteBrowserPath(legacyHash);
         window.history.replaceState(null, '', canonicalPath);
         setCurrentPage(legacyHash);
       } else {
@@ -112,7 +115,7 @@ export default function App() {
   }, [currentPage]);
 
   const handleNavigate = useCallback((page: PageRoute) => {
-    const targetPath = getRoutePath(page);
+    const targetPath = getRouteBrowserPath(page);
     setCurrentPage(page);
     if (window.location.pathname !== targetPath || window.location.hash) {
       window.history.pushState(null, '', targetPath);

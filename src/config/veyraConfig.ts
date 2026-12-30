@@ -271,10 +271,20 @@ const envGooglePlayUrl =
 
 const validatedGooglePlayUrl = resolveValidPlayStoreUrl(envGooglePlayUrl ?? DEFAULT_GOOGLE_PLAY_URL);
 
+const envBaseUrl =
+  typeof import.meta !== 'undefined' &&
+  import.meta.env &&
+  typeof import.meta.env.BASE_URL === 'string' &&
+  import.meta.env.BASE_URL.trim().length > 0
+    ? import.meta.env.BASE_URL.trim()
+    : '/';
+
+const normalizedBaseUrl = envBaseUrl.endsWith('/') ? envBaseUrl : `${envBaseUrl}/`;
+
 export const GOOGLE_PLAY_CONFIG: GooglePlayConfig = {
   listingUrl: validatedGooglePlayUrl,
   isAvailable: Boolean(validatedGooglePlayUrl),
-  badgeAssetPath: '/google-play-badge.png',
+  badgeAssetPath: `${normalizedBaseUrl}google-play-badge.png`,
   statusLabel: 'COMING SOON',
   availabilityNote:
     'Public Google Play release coming soon — not yet publicly available and separate from limited Closed Beta access.',

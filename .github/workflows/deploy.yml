@@ -39,11 +39,14 @@ jobs:
       - name: Build production bundle
         env:
           VITE_BETA_API_ENDPOINT: ${{ vars.VITE_BETA_API_ENDPOINT }}
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/Veyra-browser-Website-/' }}
         run: npm run build
 
       - name: Verify production build and SEO artifacts
+        env:
+          EXPECTED_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/Veyra-browser-Website-/' }}
         run: |
-          for file in dist/index.html dist/features/index.html dist/privacy/index.html dist/technology/index.html dist/roadmap/index.html dist/about/index.html dist/closed-beta/index.html dist/admin/beta-testers/index.html dist/download/index.html dist/support/index.html dist/delete-account/index.html dist/.well-known/assetlinks.json dist/404.html dist/sitemap.xml dist/robots.txt dist/CNAME dist/.nojekyll; do
+          for file in dist/index.html dist/features/index.html dist/privacy/index.html dist/technology/index.html dist/roadmap/index.html dist/about/index.html dist/closed-beta/index.html dist/documentation/index.html dist/privacy-policy/index.html dist/terms-of-service/index.html dist/admin/beta-testers/index.html dist/download/index.html dist/support/index.html dist/delete-account/index.html dist/.well-known/assetlinks.json dist/404.html dist/sitemap.xml dist/robots.txt dist/CNAME dist/.nojekyll; do
             test -f "$file" || { echo "ERROR: Missing expected production file: $file"; exit 1; }
           done
           node -e '
@@ -58,8 +61,8 @@ jobs:
             echo "ERROR: Development entrypoint /src/main.tsx found in dist/index.html"
             exit 1
           fi
-          if ! grep -q '/assets/index-' dist/index.html; then
-            echo "ERROR: Compiled production bundle reference missing in dist/index.html"
+          if ! grep -q "${EXPECTED_BASE_PATH}assets/index-" dist/index.html; then
+            echo "ERROR: Compiled production bundle reference with base path ${EXPECTED_BASE_PATH} missing in dist/index.html"
             exit 1
           fi
           if ! grep -q '<meta name="veyra-site-verification" content="veyra-verify-d3792660ede410e0c22bc871810e7902f3b06d451571e3a1"' dist/index.html; then

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCw, Home } from 'lucide-react';
+import { getAppBasePath } from '../config/seoConfig';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -45,7 +46,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   };
 
   private handleResetHome = (): void => {
-    window.history.pushState(null, '', '/');
+    window.history.pushState(null, '', getAppBasePath());
     window.dispatchEvent(new PopStateEvent('popstate'));
     this.setState({
       hasError: false,

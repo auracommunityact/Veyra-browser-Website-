@@ -402,12 +402,60 @@ export const PUBLIC_NAV_ROUTES: PageRoute[] = PUBLIC_ROUTES.filter(
   (route) => route !== 'delete-account'
 );
 
+function getRawBasePath(): string {
+  if (
+    typeof import.meta !== 'undefined' &&
+    import.meta.env &&
+    typeof import.meta.env.BASE_URL === 'string'
+  ) {
+    return import.meta.env.BASE_URL;
+  }
+  return '/';
+}
+
+export function getAppBasePath(): string {
+  const raw = getRawBasePath().trim();
+  if (!raw || raw === '/') return '/';
+  const withLeading = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+export function withAppBasePath(routePath: string): string {
+  const base = getAppBasePath();
+  const normalizedRoute = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  if (base === '/') return normalizedRoute;
+  if (normalizedRoute === '/') return base;
+  return `${base}${normalizedRoute.slice(1)}`;
+}
+
+export function stripAppBasePath(pathname: string): string {
+  const base = getAppBasePath();
+  if (base === '/') return pathname || '/';
+  const baseNoTrail = base.slice(0, -1);
+  if (pathname === baseNoTrail || pathname === base) return '/';
+  if (pathname.startsWith(base)) {
+    return `/${pathname.slice(base.length)}`;
+  }
+  const lowerPath = pathname.toLowerCase();
+  const lowerBase = base.toLowerCase();
+  if (lowerPath === baseNoTrail.toLowerCase() || lowerPath === lowerBase) return '/';
+  if (lowerPath.startsWith(lowerBase)) {
+    return `/${pathname.slice(base.length)}`;
+  }
+  return pathname || '/';
+}
+
 export function getRoutePath(route: PageRoute): string {
   return ROUTE_SEO[route].path;
 }
 
+export function getRouteBrowserPath(route: PageRoute): string {
+  return withAppBasePath(ROUTE_SEO[route].path);
+}
+
 export function resolveRouteFromPathname(pathname: string): PageRoute | 'not-found' {
-  const normalized = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  const stripped = stripAppBasePath(pathname);
+  const normalized = stripped.replace(/\/+$/, '').toLowerCase() || '/';
   switch (normalized) {
     case '/':
     case '/index.html':

@@ -15,6 +15,21 @@ import {
 import { BRAND_CONFIG, REPOSITORY_CONFIG, type PageRoute } from './src/config/veyraConfig.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_BASE_PATH = '/Veyra-browser-Website-/';
+
+function normalizeBasePath(raw: string | undefined): string {
+  const trimmed = (raw || DEFAULT_BASE_PATH).trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+function withBasePath(routePath: string, basePath: string): string {
+  const normalizedRoute = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  if (basePath === '/') return normalizedRoute;
+  if (normalizedRoute === '/') return basePath;
+  return `${basePath}${normalizedRoute.slice(1)}`;
+}
 
 function escapeHtml(input: string): string {
   return input
@@ -39,10 +54,10 @@ function replaceMetaTag(
   return regex.test(html) ? html.replace(regex, replacement) : html;
 }
 
-function buildPrerenderedRootMarkup(meta: RouteSeoMetadata): string {
+function buildPrerenderedRootMarkup(meta: RouteSeoMetadata, basePath: string): string {
   const navLinks = PUBLIC_NAV_ROUTES.map((r) => {
     const item = ROUTE_SEO[r];
-    return `<a href="${item.path}">${escapeHtml(item.breadcrumbName)}</a>`;
+    return `<a href="${escapeHtml(withBasePath(item.path, basePath))}">${escapeHtml(item.breadcrumbName)}</a>`;
   }).join(' · ');
 
   const highlightsHtml = meta.prerenderHighlights
@@ -54,10 +69,10 @@ function buildPrerenderedRootMarkup(meta: RouteSeoMetadata): string {
       ? `<section><h2>Official Android Repository &amp; Documentation</h2><p>Explore the VEYRA Browser Android repository, read v1.0.0 release notes and architecture documentation, and follow Closed Beta updates on GitHub. Status: v1.0.0 released; active distribution runs through a limited Google Play Closed Beta program.</p><p>Repository: ${escapeHtml(REPOSITORY_CONFIG.name)} (${escapeHtml(REPOSITORY_CONFIG.branch)}) · Organization: ${escapeHtml(REPOSITORY_CONFIG.organization)} · Platform: ${escapeHtml(REPOSITORY_CONFIG.platform)} · Stack: ${escapeHtml(REPOSITORY_CONFIG.technologySummary)} · License: ${escapeHtml(REPOSITORY_CONFIG.license)}</p><nav aria-label="Official repository links"><a href="${escapeHtml(REPOSITORY_CONFIG.links.repository)}" target="_blank" rel="noopener noreferrer">View on GitHub</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.readme)}" target="_blank" rel="noopener noreferrer">README</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.roadmap)}" target="_blank" rel="noopener noreferrer">ROADMAP</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.changelog)}" target="_blank" rel="noopener noreferrer">CHANGELOG</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.privacyPolicy)}" target="_blank" rel="noopener noreferrer">Privacy Policy</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.termsOfUse)}" target="_blank" rel="noopener noreferrer">Terms of Use</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.security)}" target="_blank" rel="noopener noreferrer">Security</a> · <a href="${escapeHtml(REPOSITORY_CONFIG.links.contributing)}" target="_blank" rel="noopener noreferrer">Contributing</a></nav></section>`
       : '';
 
-  return `<div id="root"><header><a href="/">${escapeHtml(BRAND_CONFIG.name)}</a><nav aria-label="Primary navigation">${navLinks}</nav></header><main><h1>${escapeHtml(meta.prerenderHeading)}</h1><p>${escapeHtml(meta.prerenderSummary)}</p><ul>${highlightsHtml}</ul>${repoSectionHtml}</main><footer><p>${escapeHtml(BRAND_CONFIG.name)} — ${escapeHtml(BRAND_CONFIG.description)} Developed by ${escapeHtml(BRAND_CONFIG.developer)}.</p><a href="${escapeHtml(REPOSITORY_CONFIG.links.repository)}" target="_blank" rel="noopener noreferrer">GitHub: ${escapeHtml(REPOSITORY_CONFIG.name)}</a></footer></div>`;
+  return `<div id="root"><header><a href="${escapeHtml(basePath)}">${escapeHtml(BRAND_CONFIG.name)}</a><nav aria-label="Primary navigation">${navLinks}</nav></header><main><h1>${escapeHtml(meta.prerenderHeading)}</h1><p>${escapeHtml(meta.prerenderSummary)}</p><ul>${highlightsHtml}</ul>${repoSectionHtml}</main><footer><p>${escapeHtml(BRAND_CONFIG.name)} — ${escapeHtml(BRAND_CONFIG.description)} Developed by ${escapeHtml(BRAND_CONFIG.developer)}.</p><a href="${escapeHtml(REPOSITORY_CONFIG.links.repository)}" target="_blank" rel="noopener noreferrer">GitHub: ${escapeHtml(REPOSITORY_CONFIG.name)}</a></footer></div>`;
 }
 
-function buildRouteHtml(baseHtml: string, route: PageRoute): string {
+function buildRouteHtml(baseHtml: string, route: PageRoute, basePath: string): string {
   const meta = ROUTE_SEO[route];
   let html = baseHtml;
 
@@ -87,11 +102,11 @@ function buildRouteHtml(baseHtml: string, route: PageRoute): string {
     `<script type="application/ld+json" data-veyra-schema="true">${schemaJson}</script>`
   );
 
-  html = html.replace(/<div\s+id="root"><\/div>/i, buildPrerenderedRootMarkup(meta));
+  html = html.replace(/<div\s+id="root"><\/div>/i, buildPrerenderedRootMarkup(meta, basePath));
   return html;
 }
 
-function buildNotFoundHtml(baseHtml: string): string {
+function buildNotFoundHtml(baseHtml: string, basePath: string): string {
   let html = baseHtml;
   html = html.replace(
     /<title>[\s\S]*?<\/title>/i,
@@ -109,7 +124,7 @@ function buildNotFoundHtml(baseHtml: string): string {
 
   const navLinks = PUBLIC_NAV_ROUTES.map((r) => {
     const item = ROUTE_SEO[r];
-    return `<a href="${item.path}">${escapeHtml(item.breadcrumbName)}</a>`;
+    return `<a href="${escapeHtml(withBasePath(item.path, basePath))}">${escapeHtml(item.breadcrumbName)}</a>`;
   }).join(' · ');
 
   html = html.replace(
@@ -135,8 +150,9 @@ function generateSitemapXml(): string {
 }
 
 export default defineConfig(() => {
+  const basePath = normalizeBasePath(process.env.VITE_BASE_PATH);
   return {
-    base: '/',
+    base: basePath,
     build: {
       outDir: 'dist',
       emptyOutDir: true,
@@ -179,7 +195,7 @@ export default defineConfig(() => {
             const baseHtml = fs.readFileSync(distIndexPath, 'utf8');
 
             for (const route of PUBLIC_ROUTES) {
-              const routeHtml = buildRouteHtml(baseHtml, route);
+              const routeHtml = buildRouteHtml(baseHtml, route, basePath);
               if (route === 'home') {
                 fs.writeFileSync(distIndexPath, routeHtml, 'utf8');
               } else {
@@ -194,7 +210,7 @@ export default defineConfig(() => {
             fs.mkdirSync(adminBetaDir, { recursive: true });
             fs.writeFileSync(
               path.resolve(adminBetaDir, 'index.html'),
-              buildRouteHtml(baseHtml, 'admin-beta-testers'),
+              buildRouteHtml(baseHtml, 'admin-beta-testers', basePath),
               'utf8'
             );
 
@@ -202,16 +218,17 @@ export default defineConfig(() => {
             const releaseStatusDir = path.resolve(distDir, 'release-status');
             fs.mkdirSync(releaseStatusDir, { recursive: true });
             const downloadMeta = ROUTE_SEO.download;
+            const downloadHref = withBasePath('/download/', basePath);
             fs.writeFileSync(
               path.resolve(releaseStatusDir, 'index.html'),
-              `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(downloadMeta.title)}</title><meta name="robots" content="noindex, follow" /><link rel="canonical" href="${escapeHtml(downloadMeta.canonicalUrl)}" /><meta http-equiv="refresh" content="0; url=/download/" /></head><body><p>Redirecting to <a href="/download/">Release Status</a>...</p></body></html>\n`,
+              `<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(downloadMeta.title)}</title><meta name="robots" content="noindex, follow" /><link rel="canonical" href="${escapeHtml(downloadMeta.canonicalUrl)}" /><meta http-equiv="refresh" content="0; url=${escapeHtml(downloadHref)}" /></head><body><p>Redirecting to <a href="${escapeHtml(downloadHref)}">Release Status</a>...</p></body></html>\n`,
               'utf8'
             );
 
             // Real 404 page served by GitHub Pages with HTTP 404 + noindex
             fs.writeFileSync(
               path.resolve(distDir, '404.html'),
-              buildNotFoundHtml(baseHtml),
+              buildNotFoundHtml(baseHtml, basePath),
               'utf8'
             );
           }

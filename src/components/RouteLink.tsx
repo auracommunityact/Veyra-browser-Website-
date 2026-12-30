@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PageRoute } from '../config/veyraConfig';
-import { getRoutePath } from '../config/seoConfig';
+import { getRouteBrowserPath } from '../config/seoConfig';
 
 interface RouteLinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
   to: PageRoute;
@@ -19,7 +19,7 @@ export const RouteLink: React.FC<RouteLinkProps> = ({
   children,
   ...rest
 }) => {
-  const href = getRoutePath(to);
+  const href = getRouteBrowserPath(to);
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);

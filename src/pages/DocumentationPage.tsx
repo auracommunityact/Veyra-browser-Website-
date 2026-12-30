@@ -30,6 +30,7 @@ import {
   type DocRoute,
 } from '../config/docsConfig';
 import type { PageRoute } from '../config/veyraConfig';
+import { withAppBasePath } from '../config/seoConfig';
 import { fetchOfficialDocument, type DocFetchResult } from '../services/githubDocs';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { RouteLink } from '../components/RouteLink';
@@ -311,15 +312,16 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({ docRoute, 
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       if (window.location.hash !== `#${id}`) {
-        window.history.replaceState(null, '', `${docConfig.path}#${id}`);
+        window.history.replaceState(null, '', `${withAppBasePath(docConfig.path)}#${id}`);
       }
     }
   }, [docConfig.path]);
 
   const copyHeadingAnchor = useCallback(
     async (id: string) => {
-      const url = `${window.location.origin}${docConfig.path}#${id}`;
-      window.history.replaceState(null, '', `${docConfig.path}#${id}`);
+      const browserDocPath = withAppBasePath(docConfig.path);
+      const url = `${window.location.origin}${browserDocPath}#${id}`;
+      window.history.replaceState(null, '', `${browserDocPath}#${id}`);
       try {
         await navigator.clipboard.writeText(url);
         setCopiedAnchorId(id);
