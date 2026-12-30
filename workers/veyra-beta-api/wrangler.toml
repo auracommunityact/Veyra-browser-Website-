@@ -14,11 +14,11 @@ migrations_dir = "migrations"
 
 [vars]
 # Official website origin(s) permitted by strict CORS (comma-separated, no trailing slashes)
-ALLOWED_ORIGINS = "https://veyra.auracommunityact.me,https://auracommunityact.github.io"
+ALLOWED_ORIGINS = "https://auracommunityact.github.io"
 # Authorized administrator Google account (verified server-side from ID token)
 ADMIN_EMAIL = "auracommunityact@gmail.com"
 ADMIN_NOTIFICATION_EMAIL = "auracommunityact@gmail.com"
-ADMIN_DASHBOARD_URL = "https://veyra.auracommunityact.me/admin/beta-testers/"
+ADMIN_DASHBOARD_URL = "https://auracommunityact.github.io/Veyra-browser-Website-/admin/beta-testers/"
 # Existing Firebase project ID (used to verify Firebase Google Sign-In RS256 ID tokens)
 FIREBASE_PROJECT_ID = "gen-lang-client-0843144820"
 # Optional: Google OAuth 2.0 Web Client ID (enables direct Google Identity Services ID tokens)
