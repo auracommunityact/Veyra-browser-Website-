@@ -39,12 +39,12 @@ jobs:
       - name: Build production bundle
         env:
           VITE_BETA_API_ENDPOINT: ${{ vars.VITE_BETA_API_ENDPOINT }}
-          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/Veyra-browser-Website-/' }}
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/' }}
         run: npm run build
 
       - name: Verify production build and SEO artifacts
         env:
-          EXPECTED_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/Veyra-browser-Website-/' }}
+          EXPECTED_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/' }}
         run: |
           for file in dist/index.html dist/features/index.html dist/privacy/index.html dist/technology/index.html dist/roadmap/index.html dist/about/index.html dist/closed-beta/index.html dist/documentation/index.html dist/privacy-policy/index.html dist/terms-of-service/index.html dist/admin/beta-testers/index.html dist/download/index.html dist/support/index.html dist/delete-account/index.html dist/.well-known/assetlinks.json dist/404.html dist/sitemap.xml dist/robots.txt dist/CNAME dist/.nojekyll; do
             test -f "$file" || { echo "ERROR: Missing expected production file: $file"; exit 1; }

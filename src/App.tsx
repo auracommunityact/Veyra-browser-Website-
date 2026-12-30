@@ -55,7 +55,7 @@ function readInitialRoute(): PageRoute | 'not-found' {
   if (typeof window === 'undefined') return 'home';
   const appBase = getAppBasePath();
 
-  // Preserve compatibility with legacy hash bookmarks (e.g. /#features -> /Veyra-browser-Website-/features/)
+  // Preserve compatibility with legacy hash bookmarks (e.g. /#features -> /features/)
   const legacyHash = resolveLegacyHashRoute(window.location.hash);
   if (legacyHash) {
     const canonicalPath = getRouteBrowserPath(legacyHash);

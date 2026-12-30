@@ -15,7 +15,7 @@ import {
 import { BRAND_CONFIG, REPOSITORY_CONFIG, type PageRoute } from './src/config/veyraConfig.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_BASE_PATH = '/Veyra-browser-Website-/';
+const DEFAULT_BASE_PATH = '/';
 
 function normalizeBasePath(raw: string | undefined): string {
   const trimmed = (raw || DEFAULT_BASE_PATH).trim();
