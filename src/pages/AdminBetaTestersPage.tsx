@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -36,12 +36,15 @@ import { useFirebase } from '../context/FirebaseContext';
 import {
   adminDeleteBetaTester,
   adminExportCsv,
+  adminFetchAllApprovedTesters,
   adminFetchAuditLogs,
   adminFetchBetaTesters,
   adminFetchEmailHealth,
   adminRetryNotification,
   adminSendTestNotification,
   adminUpdateBetaTester,
+  adminUpdateBetaTesterDetailed,
+  extractApprovedEmails,
   triggerCsvDownload,
   type AdminTestEmailResult,
   type BetaAuditLogRecord,
@@ -106,6 +109,60 @@ function formatUtcDate(iso: string | null): string {
   return new Date(ms).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 }
 
+function legacyCopyViaTextarea(value: string): boolean {
+  if (typeof document === 'undefined' || !document.body) return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.setAttribute('aria-hidden', 'true');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '-9999px';
+  textarea.style.width = '1px';
+  textarea.style.height = '1px';
+  textarea.style.opacity = '0';
+  textarea.style.pointerEvents = 'none';
+
+  const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  document.body.appendChild(textarea);
+  try {
+    textarea.focus({ preventScroll: true });
+    textarea.select();
+    textarea.setSelectionRange(0, value.length);
+    return typeof document.execCommand === 'function' && document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    if (textarea.parentNode) {
+      textarea.parentNode.removeChild(textarea);
+    }
+    if (activeEl) {
+      try {
+        activeEl.focus({ preventScroll: true });
+      } catch {
+        // Ignore focus restoration failures on mobile browsers
+      }
+    }
+  }
+}
+
+async function copyTextWithFallback(value: string): Promise<boolean> {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === 'function' &&
+    (typeof window === 'undefined' || window.isSecureContext)
+  ) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback for mobile/restricted clipboards
+    }
+  }
+  return legacyCopyViaTextarea(value);
+}
+
 export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNavigate }) => {
   const { user, authReady, authError, isSigningIn, signInWithGoogle, signOutUser } =
     useFirebase();
@@ -143,6 +200,18 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
   const [activeRecord, setActiveRecord] = useState<BetaTesterRecord | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isCopyingApproved, setIsCopyingApproved] = useState(false);
+  const [isPreparingInvite, setIsPreparingInvite] = useState(false);
+  const [isMarkingInvited, setIsMarkingInvited] = useState(false);
+  const isMarkingInvitedRef = useRef(false);
+  const manualCopyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [manualCopyModal, setManualCopyModal] = useState<{
+    emails: string[];
+    text: string;
+  } | null>(null);
+  const [bulkInvitePreview, setBulkInvitePreview] = useState<{
+    targets: BetaTesterRecord[];
+  } | null>(null);
   const [isRetryingEmail, setIsRetryingEmail] = useState(false);
   const [confirmAction, setConfirmAction] = useState<
     | { type: 'delete'; record: BetaTesterRecord }
@@ -321,32 +390,92 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     });
   };
 
-  const copyText = async (value: string, label: string) => {
+  const copyText = useCallback(
+    async (value: string, label: string) => {
+      const copied = await copyTextWithFallback(value);
+      if (copied) {
+        showToast('success', label);
+      } else {
+        showToast('error', 'Clipboard access was blocked by your browser. Please copy manually.');
+      }
+      return copied;
+    },
+    [showToast]
+  );
+
+  const handleCopyApprovedList = async () => {
+    if (!user || isCopyingApproved) return;
+    setIsCopyingApproved(true);
     try {
-      await navigator.clipboard.writeText(value);
-      showToast('success', label);
-    } catch {
-      showToast('error', 'Clipboard access was blocked by your browser.');
+      const approvedTesters = await adminFetchAllApprovedTesters(user);
+      const uniqueEmails = extractApprovedEmails(approvedTesters);
+      if (uniqueEmails.length === 0) {
+        showToast('error', 'No approved testers found to copy.');
+        return;
+      }
+
+      const listText = uniqueEmails.join('\n');
+      const copied = await copyTextWithFallback(listText);
+      if (copied) {
+        showToast(
+          'success',
+          `Copied ${uniqueEmails.length} approved Gmail address(es) (one per line) for Google Play Console.`
+        );
+      } else {
+        setManualCopyModal({ emails: uniqueEmails, text: listText });
+      }
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error
+          ? `Failed to load approved testers: ${err.message}`
+          : 'Failed to load approved testers from the server.'
+      );
+    } finally {
+      setIsCopyingApproved(false);
     }
   };
 
-  const handleCopyApprovedList = () => {
-    const selectedRecords = items.filter((r) => selectedIds.has(r.id));
-    const source = selectedRecords.length > 0
-      ? selectedRecords.filter((r) => r.status === 'approved')
-      : items.filter((r) => r.status === 'approved');
-    const uniqueEmails = Array.from(new Set(source.map((r) => r.email)));
-    if (uniqueEmails.length === 0) {
+  const handleManualCopyConfirm = () => {
+    if (!manualCopyModal) return;
+    const text = manualCopyModal.text;
+    const ta = manualCopyTextareaRef.current;
+    let copied = false;
+    if (ta) {
+      try {
+        ta.focus({ preventScroll: true });
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      copied = legacyCopyViaTextarea(text);
+    }
+    if (copied) {
       showToast(
-        'error',
-        'No approved testers found in the current selection/view. Select approved applicants first.'
+        'success',
+        `Copied ${manualCopyModal.emails.length} approved Gmail address(es) (one per line).`
       );
+      setManualCopyModal(null);
       return;
     }
-    void copyText(
-      uniqueEmails.join('\n'),
-      `Copied ${uniqueEmails.length} approved Gmail address(es) for Google Play Console.`
-    );
+    void copyTextWithFallback(text).then((ok) => {
+      if (ok) {
+        showToast(
+          'success',
+          `Copied ${manualCopyModal.emails.length} approved Gmail address(es) (one per line).`
+        );
+        setManualCopyModal(null);
+      } else {
+        showToast(
+          'error',
+          'Browser blocked automatic copy. Long-press inside the box to select and copy.'
+        );
+      }
+    });
   };
 
   const handleExportCsv = async (mode: 'selected' | 'all') => {
@@ -378,14 +507,26 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     if (!user) return;
     setIsSaving(true);
     try {
-      await adminUpdateBetaTester(user, record.id, { status: nextStatus });
-      showToast('success', `Updated ${record.fullName} to ${STATUS_META[nextStatus].label}.`);
+      const result = await adminUpdateBetaTesterDetailed(user, record.id, { status: nextStatus });
+      if (result.skipped) {
+        showToast(
+          'success',
+          `${record.fullName} is already marked as ${STATUS_META[nextStatus].label}.`
+        );
+      } else if (nextStatus === 'invited') {
+        showToast(
+          'success',
+          `Updated ${record.fullName} to Invited. Share the official Google Play link after adding them in Play Console.`
+        );
+      } else {
+        showToast('success', `Updated ${record.fullName} to ${STATUS_META[nextStatus].label}.`);
+      }
       setActiveRecord((prev) =>
         prev && prev.id === record.id
-          ? {
+          ? result.item || {
               ...prev,
               status: nextStatus,
-              invitedAt: nextStatus === 'invited' ? new Date().toISOString() : prev.invitedAt,
+              invitedAt: nextStatus === 'invited' && !prev.invitedAt ? new Date().toISOString() : prev.invitedAt,
             }
           : prev
       );
@@ -398,26 +539,109 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     }
   };
 
-  const handleBulkMarkInvited = async () => {
-    if (!user || selectedIds.size === 0) return;
-    setIsSaving(true);
+  const handleRequestBulkMarkInvited = async () => {
+    if (!user || isPreparingInvite || isMarkingInvitedRef.current) return;
+    setIsPreparingInvite(true);
     try {
-      const targets = items.filter((r) => selectedIds.has(r.id) && r.status === 'approved');
-      if (targets.length === 0) {
-        showToast('error', 'Select Approved applicants to mark them as Invited.');
+      const approvedTesters = await adminFetchAllApprovedTesters(user);
+      if (approvedTesters.length === 0) {
+        showToast('error', 'No approved testers are currently waiting to be marked as Invited.');
         return;
       }
-      await Promise.all(
-        targets.map((r) => adminUpdateBetaTester(user, r.id, { status: 'invited' }))
-      );
-      showToast(
-        'success',
-        `Marked ${targets.length} applicant(s) as Invited. Remember to add them manually in Google Play Console.`
-      );
-      await fetchRecords();
+      setBulkInvitePreview({ targets: approvedTesters });
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Bulk update failed.');
+      showToast(
+        'error',
+        err instanceof Error
+          ? `Failed to fetch approved testers: ${err.message}`
+          : 'Failed to fetch approved testers from the server.'
+      );
     } finally {
+      setIsPreparingInvite(false);
+    }
+  };
+
+  const handleConfirmBulkMarkInvited = async () => {
+    if (!user || !bulkInvitePreview || isMarkingInvitedRef.current) return;
+    const seen = new Set<string>();
+    const targets = bulkInvitePreview.targets.filter((r) => {
+      if (r.status !== 'approved' || seen.has(r.id)) return false;
+      seen.add(r.id);
+      return true;
+    });
+    if (targets.length === 0) {
+      setBulkInvitePreview(null);
+      showToast('error', 'No approved testers are waiting to be marked as Invited.');
+      return;
+    }
+
+    isMarkingInvitedRef.current = true;
+    setIsMarkingInvited(true);
+    setIsSaving(true);
+
+    let updatedCount = 0;
+    let skippedCount = 0;
+    const failedItems: Array<{ email: string; error: string }> = [];
+    const processedIds = new Set<string>();
+
+    try {
+      for (const tester of targets) {
+        try {
+          const result = await adminUpdateBetaTesterDetailed(user, tester.id, {
+            status: 'invited',
+          });
+          processedIds.add(tester.id);
+          if (result.skipped || result.alreadyInvited) {
+            skippedCount += 1;
+          } else {
+            updatedCount += 1;
+          }
+        } catch (err) {
+          failedItems.push({
+            email: tester.email,
+            error: err instanceof Error ? err.message : 'Network or server error',
+          });
+        }
+      }
+
+      setBulkInvitePreview(null);
+      setSelectedIds((prev) => {
+        if (prev.size === 0) return prev;
+        const next = new Set(prev);
+        for (const id of processedIds) next.delete(id);
+        return next;
+      });
+
+      await fetchRecords();
+
+      if (failedItems.length > 0 && updatedCount === 0 && skippedCount === 0) {
+        showToast(
+          'error',
+          `Failed to mark ${failedItems.length} approved tester(s) as Invited: ${failedItems[0].error}`
+        );
+      } else if (failedItems.length > 0) {
+        showToast(
+          'error',
+          `Marked ${updatedCount} tester(s) as Invited${
+            skippedCount > 0 ? ` (${skippedCount} already invited)` : ''
+          }; ${failedItems.length} failed. Refresh completed — retry the remaining approved testers.`
+        );
+      } else if (updatedCount === 0 && skippedCount > 0) {
+        showToast(
+          'success',
+          `All ${skippedCount} tester(s) were already marked as Invited — no duplicate updates made.`
+        );
+      } else {
+        showToast(
+          'success',
+          `Marked ${updatedCount} approved tester(s) as Invited${
+            skippedCount > 0 ? ` (${skippedCount} already invited and skipped)` : ''
+          }. Remember to add them in Google Play Console and share the official Play Store link.`
+        );
+      }
+    } finally {
+      isMarkingInvitedRef.current = false;
+      setIsMarkingInvited(false);
       setIsSaving(false);
     }
   };
@@ -985,13 +1209,47 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                 <li>Registration is saved server-side with <span className="font-mono text-amber-300">pending</span> status.</li>
                 <li>Admin reviews the application, device model, and Android version.</li>
                 <li>Admin approves selected applicants (<span className="font-mono text-emerald-300">approved</span>).</li>
-                <li>Admin selects approved testers and clicks <strong>Copy Approved Gmail List</strong>.</li>
+                <li>Admin clicks <strong>Copy Approved Gmail List</strong> to copy every approved tester across all pages.</li>
                 <li>Admin manually pastes those Gmail addresses into Google Play Console Closed Testing.</li>
                 <li>Admin sends the official Google Play opt-in link to approved applicants.</li>
-                <li>Admin updates those applicants&apos; status to <span className="font-mono text-sky-300">invited</span>.</li>
+                <li>Admin clicks <strong>Mark Approved Invited</strong> to update all approved testers to <span className="font-mono text-sky-300">invited</span>.</li>
                 <li>Applicants opt in and install via Google Play.</li>
                 <li>Once confirmed, admin updates status to <span className="font-mono text-[#38E8FF]">joined</span> and later <span className="font-mono text-violet-300">completed</span>.</li>
               </ol>
+              <div className="rounded-xl bg-[#080910] border border-sky-400/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-semibold text-sky-200">
+                    Official Google Play Closed Testing Link
+                  </p>
+                  <p className="text-xs font-mono text-[#A5A9BC] break-all">
+                    {CLOSED_BETA_CONFIG.googlePlayInviteUrl}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyText(
+                        CLOSED_BETA_CONFIG.googlePlayInviteUrl,
+                        'Copied official Google Play link.'
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-200 bg-sky-500/12 border border-sky-400/30 hover:bg-sky-500/20 cursor-pointer"
+                  >
+                    <ClipboardCopy className="w-3.5 h-3.5" />
+                    <span>Copy Link</span>
+                  </button>
+                  <a
+                    href={CLOSED_BETA_CONFIG.googlePlayInviteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-white/10 border border-white/15 hover:bg-white/15"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open</span>
+                  </a>
+                </div>
+              </div>
             </div>
           ) : (
             <>
@@ -1077,32 +1335,47 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleCopyApprovedList}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-200 bg-emerald-500/12 border border-emerald-400/30 hover:bg-emerald-500/20 cursor-pointer"
+                      onClick={() => void handleCopyApprovedList()}
+                      disabled={isCopyingApproved || isMarkingInvited}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-200 bg-emerald-500/12 border border-emerald-400/30 hover:bg-emerald-500/20 disabled:opacity-60 cursor-pointer"
                     >
-                      <ClipboardCopy className="w-3.5 h-3.5" />
-                      <span>Copy Approved Gmail List</span>
+                      {isCopyingApproved ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <ClipboardCopy className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isCopyingApproved ? 'Fetching Approved…' : 'Copy Approved Gmail List'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRequestBulkMarkInvited()}
+                      disabled={isSaving || isPreparingInvite || isMarkingInvited}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-200 bg-sky-500/12 border border-sky-400/30 hover:bg-sky-500/20 disabled:opacity-60 cursor-pointer"
+                    >
+                      {isPreparingInvite || isMarkingInvited ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isMarkingInvited
+                          ? 'Updating…'
+                          : isPreparingInvite
+                            ? 'Loading Approved…'
+                            : 'Mark Approved Invited'}
+                      </span>
                     </button>
                     {selectedIds.size > 0 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void handleBulkMarkInvited()}
-                          disabled={isSaving}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-200 bg-sky-500/12 border border-sky-400/30 hover:bg-sky-500/20 cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Mark Approved Invited</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleExportCsv('selected')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-white/10 border border-white/15 hover:bg-white/15 cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Export Selected</span>
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={() => void handleExportCsv('selected')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-white/10 border border-white/15 hover:bg-white/15 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export Selected</span>
+                      </button>
                     )}
                   </div>
                 </div>
@@ -1487,10 +1760,38 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                   );
                 })}
               </div>
-              <p className="text-[11px] text-[#8B91A8]">
-                Note: Marking an applicant as Invited does not automatically add them to Google
-                Play Console or mark them as Joined.
-              </p>
+              <div className="space-y-1.5 text-[11px] text-[#8B91A8]">
+                <p>
+                  Note: Marking an applicant as Invited does not automatically add them to Google
+                  Play Console or mark them as Joined.
+                </p>
+                {(activeRecord.status === 'approved' || activeRecord.status === 'invited') && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <a
+                      href={CLOSED_BETA_CONFIG.googlePlayInviteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 underline underline-offset-2"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Google Play Testing Link</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyText(
+                          CLOSED_BETA_CONFIG.googlePlayInviteUrl,
+                          'Copied official Google Play link.'
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[#A5A9BC] hover:text-white cursor-pointer"
+                    >
+                      <ClipboardCopy className="w-3 h-3" />
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Private Admin Notes */}
@@ -1595,6 +1896,173 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                 {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>
                   {confirmAction.type === 'delete' ? 'Permanently Delete' : 'Confirm Reject'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Copy Fallback Modal (for mobile browsers that block async clipboard writes) */}
+      {manualCopyModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="manual-copy-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-[#0D101B] border border-white/15 p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h3 id="manual-copy-title" className="font-display text-lg font-bold text-white">
+                  Approved Gmail List ({manualCopyModal.emails.length})
+                </h3>
+                <p className="text-xs text-[#A5A9BC] leading-relaxed">
+                  Your browser blocked automatic copying after fetching. Tap{' '}
+                  <strong className="text-white">Copy List</strong> below or long-press inside the
+                  box.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setManualCopyModal(null)}
+                aria-label="Close copy dialog"
+                className="p-1.5 rounded-lg text-[#A5A9BC] hover:text-white hover:bg-white/5 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <textarea
+              ref={manualCopyTextareaRef}
+              readOnly
+              rows={Math.min(10, Math.max(4, manualCopyModal.emails.length))}
+              value={manualCopyModal.text}
+              onFocus={(e) => {
+                e.currentTarget.select();
+                e.currentTarget.setSelectionRange(0, manualCopyModal.text.length);
+              }}
+              aria-label="Approved tester Gmail addresses"
+              className="w-full rounded-xl bg-[#080910] border border-white/15 p-3 font-mono text-xs text-emerald-200 focus:outline-none focus:border-emerald-400/60"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <a
+                href={CLOSED_BETA_CONFIG.googlePlayInviteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open Google Play Link</span>
+              </a>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setManualCopyModal(null)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-[#A5A9BC] hover:text-white bg-[#080910] border border-white/12 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handleManualCopyConfirm}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 cursor-pointer"
+                >
+                  <ClipboardCopy className="w-3.5 h-3.5" />
+                  <span>Copy List</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Dialog for Bulk Mark Approved Invited */}
+      {bulkInvitePreview && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="bulk-invite-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-lg rounded-2xl bg-[#0D101B] border border-white/15 p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <Send className="w-5 h-5 text-sky-300 shrink-0 mt-0.5" />
+              <div className="space-y-1 min-w-0">
+                <h3 id="bulk-invite-title" className="font-display text-lg font-bold text-white">
+                  Mark {bulkInvitePreview.targets.length} Approved Tester(s) as Invited?
+                </h3>
+                <p className="text-xs sm:text-sm text-[#A5A9BC] leading-relaxed">
+                  Only testers currently in <span className="text-emerald-300 font-semibold">Approved</span>{' '}
+                  status will be updated to <span className="text-sky-300 font-semibold">Invited</span>.
+                  Pending, rejected, already-invited, joined, and completed records will not be
+                  modified.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#080910] border border-white/10 max-h-40 overflow-y-auto p-3 space-y-1">
+              {bulkInvitePreview.targets.slice(0, 20).map((t) => (
+                <p key={t.id} className="text-xs font-mono text-[#D6DAE8] truncate">
+                  {t.email}
+                </p>
+              ))}
+              {bulkInvitePreview.targets.length > 20 && (
+                <p className="text-[11px] text-[#8B91A8] pt-1">
+                  …and {bulkInvitePreview.targets.length - 20} more approved tester(s).
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-[#08131E] border border-sky-400/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-sky-200">
+                  Official Google Play Closed Testing Link
+                </p>
+                <p className="text-[11px] font-mono text-[#A5A9BC] break-all">
+                  {CLOSED_BETA_CONFIG.googlePlayInviteUrl}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  void copyText(
+                    CLOSED_BETA_CONFIG.googlePlayInviteUrl,
+                    'Copied official Google Play link.'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-sky-200 bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/25 shrink-0 cursor-pointer"
+              >
+                <ClipboardCopy className="w-3 h-3" />
+                <span>Copy Link</span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isMarkingInvited}
+                onClick={() => setBulkInvitePreview(null)}
+                className="px-4 py-2 rounded-xl text-xs font-medium text-[#A5A9BC] hover:text-white bg-[#080910] border border-white/12 disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isMarkingInvited}
+                onClick={() => void handleConfirmBulkMarkInvited()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 cursor-pointer"
+              >
+                {isMarkingInvited ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {isMarkingInvited
+                    ? 'Updating Testers…'
+                    : `Mark ${bulkInvitePreview.targets.length} Invited`}
                 </span>
               </button>
             </div>

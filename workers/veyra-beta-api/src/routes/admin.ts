@@ -844,11 +844,13 @@ export async function handleAdminRoutes(
         }
         nextStatus = body.status;
         statusChanged = nextStatus !== existing.status;
-        updates.push('status = ?');
-        values.push(nextStatus);
-        if (nextStatus === 'invited' && !existing.invited_at) {
-          updates.push('invited_at = ?');
-          values.push(new Date().toISOString());
+        if (statusChanged) {
+          updates.push('status = ?');
+          values.push(nextStatus);
+          if (nextStatus === 'invited' && !existing.invited_at) {
+            updates.push('invited_at = ?');
+            values.push(new Date().toISOString());
+          }
         }
       }
 
@@ -858,12 +860,23 @@ export async function handleAdminRoutes(
         }
         const cleanedNotes = sanitizeMultiline(body.adminNotes, 2000);
         notesChanged = cleanedNotes !== existing.admin_notes;
-        updates.push('admin_notes = ?');
-        values.push(cleanedNotes);
+        if (notesChanged) {
+          updates.push('admin_notes = ?');
+          values.push(cleanedNotes);
+        }
       }
 
       if (updates.length === 0) {
-        return jsonResponse({ ok: true, item: mapApplicationRow(existing) }, 200, corsOrigin);
+        return jsonResponse(
+          {
+            ok: true,
+            skipped: true,
+            alreadyInvited: body.status === 'invited' && existing.status === 'invited',
+            item: mapApplicationRow(existing),
+          },
+          200,
+          corsOrigin
+        );
       }
 
       const nowIso = new Date().toISOString();

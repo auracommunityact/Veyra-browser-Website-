@@ -434,6 +434,60 @@ export async function adminFetchBetaTesters(
   };
 }
 
+/**
+ * Extracts unique, trimmed, non-empty email addresses exclusively from approved testers.
+ * Preserves deterministic order and deduplicates case-insensitively.
+ */
+export function extractApprovedEmails(records: BetaTesterRecord[]): string[] {
+  const seen = new Set<string>();
+  const emails: string[] = [];
+  for (const record of records) {
+    if (record.status !== 'approved') continue;
+    const raw = (record.email || '').trim();
+    if (!raw || !raw.includes('@')) continue;
+    const key = raw.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    emails.push(key);
+  }
+  return emails;
+}
+
+/**
+ * Fetches every application with status === 'approved' across all pages from the Worker API.
+ * Strictly deduplicates by ID and guarantees no non-approved testers are returned.
+ */
+export async function adminFetchAllApprovedTesters(user: User): Promise<BetaTesterRecord[]> {
+  assertConfigured();
+  const pageSize = 100;
+  const maxPages = 50;
+  const byId = new Map<string, BetaTesterRecord>();
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const result = await adminFetchBetaTesters(user, {
+      status: 'approved',
+      sort: 'oldest',
+      page,
+      pageSize,
+    });
+
+    for (const item of result.items) {
+      if (item.status === 'approved' && !byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+
+    if (
+      result.items.length < pageSize ||
+      page * pageSize >= result.totalFiltered
+    ) {
+      break;
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
 export async function adminFetchBetaStats(user: User): Promise<BetaStats> {
   assertConfigured();
   const res = await fetch(apiUrl('/v1/beta/admin/stats'), {
@@ -550,11 +604,18 @@ export async function adminFetchAuditLogs(
   return data.items || [];
 }
 
-export async function adminUpdateBetaTester(
+export interface AdminUpdateBetaTesterResult {
+  item: BetaTesterRecord | null;
+  skipped: boolean;
+  alreadyInvited: boolean;
+  statusNotificationStatus?: string;
+}
+
+export async function adminUpdateBetaTesterDetailed(
   user: User,
   testerId: string,
   updates: { status?: BetaTesterStatus; adminNotes?: string }
-): Promise<BetaTesterRecord | null> {
+): Promise<AdminUpdateBetaTesterResult> {
   assertConfigured();
   const res = await fetch(apiUrl(`/v1/beta/admin/applications/${encodeURIComponent(testerId)}`), {
     method: 'PATCH',
@@ -564,12 +625,29 @@ export async function adminUpdateBetaTester(
   const data = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
     error?: string;
+    skipped?: boolean;
+    alreadyInvited?: boolean;
+    statusNotificationStatus?: string;
     item?: BetaTesterRecord;
   };
   if (!res.ok || !data.ok) {
     throw new Error(data.error || `Update failed (HTTP ${res.status}).`);
   }
-  return data.item || null;
+  return {
+    item: data.item || null,
+    skipped: Boolean(data.skipped),
+    alreadyInvited: Boolean(data.alreadyInvited),
+    statusNotificationStatus: data.statusNotificationStatus,
+  };
+}
+
+export async function adminUpdateBetaTester(
+  user: User,
+  testerId: string,
+  updates: { status?: BetaTesterStatus; adminNotes?: string }
+): Promise<BetaTesterRecord | null> {
+  const result = await adminUpdateBetaTesterDetailed(user, testerId, updates);
+  return result.item;
 }
 
 export async function adminDeleteBetaTester(user: User, testerId: string): Promise<void> {

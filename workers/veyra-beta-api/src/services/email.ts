@@ -13,6 +13,8 @@ export const RESEND_API_URL = 'https://api.resend.com/emails';
 export const DEFAULT_ADMIN_EMAIL = 'auracommunityact@gmail.com';
 export const OFFICIAL_SITE_URL = 'https://veyra.auracommunityact.me/';
 export const DEFAULT_DASHBOARD_URL = 'https://veyra.auracommunityact.me/admin/beta-testers/';
+export const GOOGLE_PLAY_INVITE_URL =
+  'https://play.google.com/store/apps/details?id=com.veyra.aurastudio';
 export const TESTER_CONFIRMATION_SUBJECT =
   'Your VEYRA Closed Beta Application Has Been Received!';
 
@@ -402,6 +404,7 @@ export async function sendAdminStatusChangeEmail(
   const prevLabel = STATUS_LABELS[params.previousStatus] || params.previousStatus;
   const nextLabel = STATUS_LABELS[params.nextStatus] || params.nextStatus;
   const updatedAt = new Date().toISOString();
+  const isInvited = params.nextStatus === 'invited';
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111827; max-width: 600px;">
@@ -415,6 +418,14 @@ export async function sendAdminStatusChangeEmail(
         <tr><td style="padding: 6px 0; color: #6B7280;">Updated By</td><td style="padding: 6px 0;">${escapeHtml(params.actorEmail)}</td></tr>
         <tr><td style="padding: 6px 0; color: #6B7280;">Updated (UTC)</td><td style="padding: 6px 0;">${escapeHtml(updatedAt)}</td></tr>
       </table>
+      ${
+        isInvited
+          ? `<p style="margin: 14px 0; padding: 12px 14px; background: #F0F9FF; border: 1px solid #BAE6FD; border-radius: 8px; color: #0C4A6E; font-size: 13px;">
+        <strong>Official Google Play Closed Testing Link:</strong><br />
+        <a href="${escapeHtml(GOOGLE_PLAY_INVITE_URL)}" style="color: #0369A1; word-break: break-all;">${escapeHtml(GOOGLE_PLAY_INVITE_URL)}</a>
+      </p>`
+          : ''
+      }
       <p style="margin-top: 20px;">
         <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;padding:10px 16px;background:#0077E6;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">Open Beta Admin Dashboard</a>
       </p>
@@ -428,6 +439,7 @@ export async function sendAdminStatusChangeEmail(
     `Status: ${prevLabel} -> ${nextLabel}`,
     `Updated By: ${params.actorEmail}`,
     `Updated (UTC): ${updatedAt}`,
+    ...(isInvited ? [`Google Play Link: ${GOOGLE_PLAY_INVITE_URL}`] : []),
     `Dashboard: ${dashboardUrl}`,
   ].join('\n');
 
