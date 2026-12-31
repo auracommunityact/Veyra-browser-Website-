@@ -11,7 +11,10 @@ import { escapeHtml } from '../utils/crypto';
 
 export const RESEND_API_URL = 'https://api.resend.com/emails';
 export const DEFAULT_ADMIN_EMAIL = 'auracommunityact@gmail.com';
+export const OFFICIAL_SITE_URL = 'https://veyra.auracommunityact.me/';
 export const DEFAULT_DASHBOARD_URL = 'https://veyra.auracommunityact.me/admin/beta-testers/';
+export const TESTER_CONFIRMATION_SUBJECT =
+  'Your VEYRA Closed Beta Application Has Been Received!';
 
 export type EmailNotificationEvent =
   | 'beta_registration_admin'
@@ -142,7 +145,8 @@ export function inspectEmailConfig(env: Env): EmailConfigDiagnostics {
     emailFromValid,
     hasAdminNotificationEmail,
     adminNotificationEmailValid,
-    applicantConfirmationEnabled: (env.SEND_APPLICANT_CONFIRMATION || '').trim() === 'true',
+    applicantConfirmationEnabled:
+      (env.SEND_APPLICANT_CONFIRMATION || '').trim().toLowerCase() !== 'false',
     missing,
     fromEmail,
     notificationRecipient: adminNotificationEmailValid ? resolvedRecipient : null,
@@ -543,40 +547,161 @@ export async function sendAdminTestEmail(
   };
 }
 
-export async function sendApplicantConfirmationEmail(
+export interface ApplicantEmailSendResult {
+  status: ApplicantEmailStatus;
+  error: string;
+  httpStatus: number | null;
+  resendMessageId: string | null;
+}
+
+export async function sendApplicantConfirmationEmailDetailed(
   env: Env,
   application: BetaApplicationDto
-): Promise<ApplicantEmailStatus> {
+): Promise<ApplicantEmailSendResult> {
   const config = inspectEmailConfig(env);
   if (!config.applicantConfirmationEnabled) {
-    return 'skipped';
+    return { status: 'skipped', error: '', httpStatus: null, resendMessageId: null };
   }
+
+  const testerEmail = (application.email || '').trim().toLowerCase();
+  if (!isValidEmailAddress(testerEmail)) {
+    const error = 'Tester email address is missing or invalid; confirmation email was not sent.';
+    logEmailDiagnostic('error', 'applicant_confirmation', config, {
+      status: 'failed',
+      httpStatus: null,
+      error,
+      referenceCode: application.referenceCode,
+    });
+    return { status: 'failed', error, httpStatus: null, resendMessageId: null };
+  }
+
   const apiKey = (env.RESEND_API_KEY || '').trim();
-  const sender = resolveNotificationSender(env);
+  const sender = resolveCustomSenderAddress('VEYRA', env.EMAIL_FROM);
   if (!apiKey || !sender) {
+    const error = 'Email configuration missing on Worker (RESEND_API_KEY / EMAIL_FROM).';
     logEmailDiagnostic('warn', 'applicant_confirmation', config, {
       status: 'not_configured',
       httpStatus: null,
-      error: 'Applicant confirmation skipped because RESEND_API_KEY or EMAIL_FROM is missing.',
+      error,
       referenceCode: application.referenceCode,
     });
-    return 'not_configured';
+    return { status: 'not_configured', error, httpStatus: null, resendMessageId: null };
   }
 
-  const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111827; max-width: 600px;">
-      <h2>Your VEYRA Closed Beta Application Has Been Received</h2>
-      <p>Hi ${escapeHtml(application.fullName)},</p>
-      <p>Thank you for applying to the VEYRA Browser Closed Beta program. Your reference code is <strong>${escapeHtml(application.referenceCode)}</strong>.</p>
-      <p>Please note that submitting an application does not automatically grant Google Play testing access. Our team reviews applications manually and will contact selected testers with Google Play invitation instructions.</p>
-    </div>
-  `.trim();
+  const safeName = escapeHtml((application.fullName || '').trim() || 'Tester');
+  const safeRef = escapeHtml((application.referenceCode || '').trim());
+  const logoUrl = `${OFFICIAL_SITE_URL}apple-touch-icon.png`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(TESTER_CONFIRMATION_SUBJECT)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#080910;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#E5E9F5;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#080910;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px;background-color:#0F1221;border:1px solid #1E2540;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="padding:28px 32px 20px 32px;background:linear-gradient(135deg,#0C1428 0%,#0F1A33 100%);border-bottom:1px solid #1E2540;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td valign="middle" style="padding-right:12px;">
+                      <img src="${escapeHtml(logoUrl)}" alt="VEYRA Logo" width="40" height="40" style="display:block;border-radius:10px;border:1px solid #2A355A;" />
+                    </td>
+                    <td valign="middle">
+                      <div style="font-size:20px;font-weight:700;letter-spacing:0.14em;color:#FFFFFF;line-height:1.1;">VEYRA</div>
+                      <div style="font-size:11px;letter-spacing:0.08em;color:#38E8FF;text-transform:uppercase;margin-top:3px;">Closed Beta Program</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;font-weight:700;color:#FFFFFF;">
+                  Application Received
+                </h1>
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#D6DAE8;">
+                  Hi ${safeName},
+                </p>
+                <p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#D6DAE8;">
+                  Thank you for applying! Your <strong style="color:#FFFFFF;">VEYRA Closed Beta</strong> application has been successfully received and saved.
+                </p>
+                ${
+                  safeRef
+                    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:20px 0;background-color:#080910;border:1px solid #253054;border-radius:12px;">
+                  <tr>
+                    <td style="padding:14px 18px;">
+                      <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8B91A8;">Application Reference Code</div>
+                      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:16px;font-weight:700;color:#38E8FF;margin-top:4px;letter-spacing:0.04em;">${safeRef}</div>
+                    </td>
+                  </tr>
+                </table>`
+                    : ''
+                }
+                <p style="margin:0 0 14px 0;font-size:14px;line-height:1.65;color:#B8BFD4;">
+                  Your application is now <strong style="color:#FFFFFF;">under review</strong> by our team. Please note that submitting an application does not automatically grant access.
+                </p>
+                <p style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#B8BFD4;">
+                  Selected testers will receive further instructions by email on how to join the testing program. Thank you for joining the <strong style="color:#FFFFFF;">VEYRA Beta Testing</strong> community and helping us shape the future of private, modern browsing.
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="border-radius:10px;background-color:#0077E6;">
+                      <a href="${escapeHtml(OFFICIAL_SITE_URL)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:10px;">Visit Official Website</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:24px 0 0 0;font-size:12px;line-height:1.6;color:#7C839B;">
+                  Official website: <a href="${escapeHtml(OFFICIAL_SITE_URL)}" style="color:#38E8FF;text-decoration:none;">${escapeHtml(OFFICIAL_SITE_URL)}</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px;background-color:#0A0C16;border-top:1px solid #1E2540;text-align:center;">
+                <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:0.1em;color:#8B91A8;text-transform:uppercase;">
+                  VEYRA &mdash; A PRODUCT BY AURA COMMUNITY ACT
+                </p>
+                <p style="margin:8px 0 0 0;font-size:11px;color:#5D647D;">
+                  You received this email because you submitted a Closed Beta application at veyra.auracommunityact.me.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`.trim();
+
+  const text = [
+    'VEYRA — Closed Beta Program',
+    '',
+    `Hi ${(application.fullName || '').trim() || 'Tester'},`,
+    '',
+    'Your VEYRA Closed Beta application has been successfully received!',
+    application.referenceCode ? `Reference Code: ${application.referenceCode}` : '',
+    '',
+    'Your application is currently under review by our team. Selected testers will receive further instructions by email.',
+    '',
+    'Thank you for joining the VEYRA Beta Testing community!',
+    '',
+    `Official website: ${OFFICIAL_SITE_URL}`,
+    '',
+    'VEYRA — A PRODUCT BY AURA COMMUNITY ACT',
+  ]
+    .filter((line, idx, arr) => line !== '' || arr[idx - 1] !== '')
+    .join('\n');
 
   const result = await postResendEmail(apiKey, {
     from: sender,
-    to: [application.email],
-    subject: 'Your VEYRA Closed Beta Application Has Been Received',
+    to: [testerEmail],
+    subject: TESTER_CONFIRMATION_SUBJECT,
     html,
+    text,
   });
 
   logEmailDiagnostic(
@@ -592,6 +717,19 @@ export async function sendApplicantConfirmationEmail(
     }
   );
 
+  return {
+    status: result.status,
+    error: result.error,
+    httpStatus: result.httpStatus,
+    resendMessageId: result.resendMessageId,
+  };
+}
+
+export async function sendApplicantConfirmationEmail(
+  env: Env,
+  application: BetaApplicationDto
+): Promise<ApplicantEmailStatus> {
+  const result = await sendApplicantConfirmationEmailDetailed(env, application);
   return result.status;
 }
 

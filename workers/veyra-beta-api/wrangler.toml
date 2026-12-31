@@ -23,8 +23,8 @@ ADMIN_DASHBOARD_URL = "https://veyra.auracommunityact.me/admin/beta-testers/"
 FIREBASE_PROJECT_ID = "gen-lang-client-0843144820"
 # Optional: Google OAuth 2.0 Web Client ID (enables direct Google Identity Services ID tokens)
 GOOGLE_OAUTH_CLIENT_ID = ""
-# Optional: set to "true" once Resend secrets are configured
-SEND_APPLICANT_CONFIRMATION = "false"
+# Automatically sends a branded confirmation email to each new tester (set "false" to pause)
+SEND_APPLICANT_CONFIRMATION = "true"
 # Rate limits per client IP hash
 RATE_LIMIT_PER_HOUR = "5"
 RATE_LIMIT_PER_DAY = "20"

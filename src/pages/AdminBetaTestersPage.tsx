@@ -1182,8 +1182,18 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                               <td className="py-3.5 px-3 font-medium text-white whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
                                   <span>{r.fullName}</span>
-                                  {r.notificationStatus === 'failed' && (
-                                    <span title="Admin email notification failed — open to retry">
+                                  {(r.notificationStatus === 'failed' ||
+                                    r.applicantEmailStatus === 'failed') && (
+                                    <span
+                                      title={
+                                        r.notificationStatus === 'failed' &&
+                                        r.applicantEmailStatus === 'failed'
+                                          ? 'Admin notification and tester confirmation emails failed — open to inspect'
+                                          : r.notificationStatus === 'failed'
+                                            ? 'Admin email notification failed — open to retry'
+                                            : 'Tester confirmation email failed — open to inspect'
+                                      }
+                                    >
                                       <MailWarning className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                                     </span>
                                   )}
@@ -1382,12 +1392,52 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
 
             {/* Email Notification Status */}
             <div className="rounded-xl bg-[#080910] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="space-y-1">
-                <p className="text-[#8B91A8]">
-                  Admin Email Notification:{' '}
-                  <span className="font-mono text-white">{activeRecord.notificationStatus}</span>{' '}
-                  ({activeRecord.notificationAttempts} attempt(s))
-                </p>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <p className="text-[#8B91A8]">
+                    Admin notification:{' '}
+                    <span
+                      className={`font-mono font-semibold ${
+                        activeRecord.notificationStatus === 'sent'
+                          ? 'text-emerald-300'
+                          : activeRecord.notificationStatus === 'failed'
+                            ? 'text-rose-300'
+                            : 'text-amber-300'
+                      }`}
+                    >
+                      {activeRecord.notificationStatus === 'sent'
+                        ? 'Sent'
+                        : activeRecord.notificationStatus === 'failed'
+                          ? 'Failed'
+                          : activeRecord.notificationStatus === 'not_configured'
+                            ? 'Not Configured'
+                            : 'Pending'}
+                    </span>{' '}
+                    ({activeRecord.notificationAttempts} attempt(s))
+                  </p>
+                  <p className="text-[#8B91A8]">
+                    Tester confirmation:{' '}
+                    <span
+                      className={`font-mono font-semibold ${
+                        activeRecord.applicantEmailStatus === 'sent'
+                          ? 'text-emerald-300'
+                          : activeRecord.applicantEmailStatus === 'failed'
+                            ? 'text-rose-300'
+                            : 'text-amber-300'
+                      }`}
+                    >
+                      {activeRecord.applicantEmailStatus === 'sent'
+                        ? 'Sent'
+                        : activeRecord.applicantEmailStatus === 'failed'
+                          ? 'Failed'
+                          : activeRecord.applicantEmailStatus === 'not_configured'
+                            ? 'Not Configured'
+                            : activeRecord.applicantEmailStatus === 'skipped'
+                              ? 'Skipped'
+                              : 'Pending'}
+                    </span>
+                  </p>
+                </div>
                 {activeRecord.notificationError && (
                   <p className="text-[11px] text-amber-300">{activeRecord.notificationError}</p>
                 )}
@@ -1403,7 +1453,7 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
                 ) : (
                   <RefreshCw className="w-3.5 h-3.5" />
                 )}
-                <span>Retry Notification</span>
+                <span>Retry Admin Email</span>
               </button>
             </div>
 

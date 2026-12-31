@@ -19,7 +19,11 @@ import {
 import { extractBearerToken, verifyGoogleOrFirebaseIdToken } from '../middleware/auth';
 import { jsonResponse } from '../middleware/cors';
 import { checkRegistrationRateLimit, checkStatusLookupRateLimit } from '../services/rateLimit';
-import { sendAdminRegistrationEmail, sendApplicantConfirmationEmail } from '../services/email';
+import {
+  redactDiagnosticText,
+  sendAdminRegistrationEmail,
+  sendApplicantConfirmationEmailDetailed,
+} from '../services/email';
 
 const SUCCESS_MESSAGE =
   'Your VEYRA Closed Beta application has been submitted successfully. Our team will review your application and contact you if selected.';
@@ -258,14 +262,65 @@ export async function handleRegister(
     .first<BetaApplicationRow>();
 
   let notificationStatus: 'pending' | 'sent' | 'failed' | 'not_configured' = 'not_configured';
+  let applicantEmailStatus: 'pending' | 'sent' | 'failed' | 'not_configured' | 'skipped' =
+    'not_configured';
+
   if (insertedRow) {
     const dto = mapApplicationRow(insertedRow);
-    const adminEmailResult = await sendAdminRegistrationEmail(env, dto);
-    const applicantStatus = await sendApplicantConfirmationEmail(env, dto);
-    notificationStatus = adminEmailResult.status;
 
-    const attempts = adminEmailResult.status === 'not_configured' ? 0 : 1;
-    const lastAttemptAt = attempts > 0 ? new Date().toISOString() : null;
+    // Trigger admin notification and tester confirmation independently so neither blocks the other
+    const adminPromise =
+      insertedRow.notification_status === 'sent'
+        ? Promise.resolve({ status: 'sent' as const, error: '', httpStatus: null, resendMessageId: null })
+        : sendAdminRegistrationEmail(env, dto).catch((err) => {
+            const msg = redactDiagnosticText(
+              err instanceof Error ? err.message : 'Admin notification error.'
+            );
+            console.error(
+              JSON.stringify({
+                scope: 'veyra-email',
+                event: 'beta_registration_admin_unhandled',
+                referenceCode,
+                error: msg,
+                timestamp: new Date().toISOString(),
+              })
+            );
+            return { status: 'failed' as const, error: msg, httpStatus: null, resendMessageId: null };
+          });
+
+    const applicantPromise =
+      insertedRow.applicant_email_status === 'sent'
+        ? Promise.resolve({ status: 'sent' as const, error: '', httpStatus: null, resendMessageId: null })
+        : sendApplicantConfirmationEmailDetailed(env, dto).catch((err) => {
+            const msg = redactDiagnosticText(
+              err instanceof Error ? err.message : 'Tester confirmation email error.'
+            );
+            console.error(
+              JSON.stringify({
+                scope: 'veyra-email',
+                event: 'applicant_confirmation_unhandled',
+                referenceCode,
+                error: msg,
+                timestamp: new Date().toISOString(),
+              })
+            );
+            return { status: 'failed' as const, error: msg, httpStatus: null, resendMessageId: null };
+          });
+
+    const [adminEmailResult, applicantEmailResult] = await Promise.all([
+      adminPromise,
+      applicantPromise,
+    ]);
+
+    notificationStatus = adminEmailResult.status;
+    applicantEmailStatus = applicantEmailResult.status;
+
+    const attempts =
+      insertedRow.notification_status === 'sent' || adminEmailResult.status === 'not_configured'
+        ? insertedRow.notification_attempts
+        : insertedRow.notification_attempts + 1;
+    const lastAttemptAt =
+      attempts > 0 ? new Date().toISOString() : insertedRow.last_notification_at;
 
     await env.BETA_DB.prepare(
       `UPDATE beta_applications
@@ -282,7 +337,7 @@ export async function handleRegister(
         adminEmailResult.error.slice(0, 500),
         attempts,
         lastAttemptAt,
-        applicantStatus,
+        applicantEmailResult.status,
         new Date().toISOString(),
         id
       )
@@ -294,7 +349,7 @@ export async function handleRegister(
             scope: 'veyra-email',
             event: 'notification_status_persist_error',
             referenceCode,
-            error: err instanceof Error ? err.message.slice(0, 200) : 'D1 update failed',
+            error: redactDiagnosticText(err instanceof Error ? err.message : 'D1 update failed'),
             timestamp: new Date().toISOString(),
           })
         );
@@ -310,6 +365,7 @@ export async function handleRegister(
       status: 'pending',
       statusLabel: STATUS_LABELS.pending,
       notificationStatus,
+      applicantEmailStatus,
       manualGooglePlayNotice: MANUAL_PLAY_NOTICE,
     },
     201,
