@@ -287,8 +287,17 @@ export async function handleRegister(
         id
       )
       .run()
-      .catch(() => {
+      .catch((err) => {
         // Non-blocking: registration record is already safely committed in D1
+        console.error(
+          JSON.stringify({
+            scope: 'veyra-email',
+            event: 'notification_status_persist_error',
+            referenceCode,
+            error: err instanceof Error ? err.message.slice(0, 200) : 'D1 update failed',
+            timestamp: new Date().toISOString(),
+          })
+        );
       });
   }
 

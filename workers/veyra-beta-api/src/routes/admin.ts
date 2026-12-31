@@ -17,7 +17,160 @@ import {
 } from '../middleware/auth';
 import { csvResponse, jsonResponse } from '../middleware/cors';
 import { writeAuditLog } from '../services/audit';
-import { sendAdminRegistrationEmail } from '../services/email';
+import {
+  inspectEmailConfig,
+  redactDiagnosticText,
+  sendAdminRegistrationEmail,
+  sendAdminStatusChangeEmail,
+  sendAdminTestEmail,
+} from '../services/email';
+import { checkAdminEmailRateLimit } from '../services/rateLimit';
+
+type EmailHealthStatus =
+  | 'configured_working'
+  | 'configuration_missing'
+  | 'delivery_failed'
+  | 'not_yet_tested';
+
+async function buildEmailHealthReport(env: Env): Promise<{
+  healthStatus: EmailHealthStatus;
+  emailConfigured: boolean;
+  hasResendApiKey: boolean;
+  hasEmailFrom: boolean;
+  emailFromValid: boolean;
+  hasAdminNotificationEmail: boolean;
+  adminNotificationEmailValid: boolean;
+  applicantConfirmationEnabled: boolean;
+  missing: string[];
+  fromEmail: string | null;
+  notificationRecipient: string | null;
+  lastAttemptAt: string | null;
+  lastAttemptStatus: 'sent' | 'failed' | 'not_configured' | null;
+  lastAttemptSource: string | null;
+  lastError: string | null;
+  failedNotificationCount: number;
+}> {
+  const config = inspectEmailConfig(env);
+
+  let lastAttemptAt: string | null = null;
+  let lastAttemptStatus: 'sent' | 'failed' | 'not_configured' | null = null;
+  let lastAttemptSource: string | null = null;
+  let lastError: string | null = null;
+  let failedNotificationCount = 0;
+
+  try {
+    const failedRow = await env.BETA_DB.prepare(
+      `SELECT COUNT(*) AS cnt FROM beta_applications WHERE notification_status = 'failed'`
+    ).first<{ cnt: number }>();
+    failedNotificationCount = Number(failedRow?.cnt || 0);
+
+    const lastAppRow = await env.BETA_DB.prepare(
+      `SELECT notification_status, notification_error, last_notification_at
+       FROM beta_applications
+       WHERE last_notification_at IS NOT NULL AND notification_status IN ('sent', 'failed')
+       ORDER BY last_notification_at DESC
+       LIMIT 1`
+    ).first<{
+      notification_status: 'sent' | 'failed';
+      notification_error: string;
+      last_notification_at: string;
+    }>();
+
+    if (lastAppRow && lastAppRow.last_notification_at) {
+      lastAttemptAt = lastAppRow.last_notification_at;
+      lastAttemptStatus = lastAppRow.notification_status;
+      lastAttemptSource = 'registration_notification';
+      lastError =
+        lastAppRow.notification_status === 'failed' && lastAppRow.notification_error
+          ? redactDiagnosticText(lastAppRow.notification_error, { redactEmails: true })
+          : null;
+    }
+
+    const lastAuditRow = await env.BETA_DB.prepare(
+      `SELECT action, metadata_json, created_at
+       FROM beta_audit_logs
+       WHERE action IN (
+         'admin_test_email_sent',
+         'admin_test_email_failed',
+         'status_notification_sent',
+         'status_notification_failed',
+         'notification_retried'
+       )
+       ORDER BY created_at DESC
+       LIMIT 1`
+    ).first<{ action: string; metadata_json: string; created_at: string }>();
+
+    if (lastAuditRow && (!lastAttemptAt || lastAuditRow.created_at >= lastAttemptAt)) {
+      let parsedMeta: Record<string, unknown> = {};
+      try {
+        const raw = JSON.parse(lastAuditRow.metadata_json || '{}');
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+          parsedMeta = raw as Record<string, unknown>;
+        }
+      } catch {
+        parsedMeta = {};
+      }
+
+      const metaStatus =
+        typeof parsedMeta.notificationStatus === 'string'
+          ? parsedMeta.notificationStatus
+          : lastAuditRow.action.endsWith('_sent')
+            ? 'sent'
+            : lastAuditRow.action.endsWith('_failed')
+              ? 'failed'
+              : null;
+
+      if (metaStatus === 'sent' || metaStatus === 'failed') {
+        lastAttemptAt = lastAuditRow.created_at;
+        lastAttemptStatus = metaStatus;
+        lastAttemptSource = lastAuditRow.action;
+        lastError =
+          metaStatus === 'failed' && typeof parsedMeta.error === 'string' && parsedMeta.error.trim()
+            ? redactDiagnosticText(parsedMeta.error, { redactEmails: true })
+            : null;
+      }
+    }
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        scope: 'veyra-email',
+        event: 'email_health_query_error',
+        error: redactDiagnosticText(err instanceof Error ? err.message : 'D1 query failed'),
+        timestamp: new Date().toISOString(),
+      })
+    );
+  }
+
+  let healthStatus: EmailHealthStatus;
+  if (!config.configured) {
+    healthStatus = 'configuration_missing';
+  } else if (lastAttemptStatus === 'failed') {
+    healthStatus = 'delivery_failed';
+  } else if (lastAttemptStatus === 'sent') {
+    healthStatus = 'configured_working';
+  } else {
+    healthStatus = 'not_yet_tested';
+  }
+
+  return {
+    healthStatus,
+    emailConfigured: config.configured,
+    hasResendApiKey: config.hasResendApiKey,
+    hasEmailFrom: config.hasEmailFrom,
+    emailFromValid: config.emailFromValid,
+    hasAdminNotificationEmail: config.hasAdminNotificationEmail,
+    adminNotificationEmailValid: config.adminNotificationEmailValid,
+    applicantConfirmationEnabled: config.applicantConfirmationEnabled,
+    missing: config.missing,
+    fromEmail: config.fromEmail,
+    notificationRecipient: config.notificationRecipient,
+    lastAttemptAt,
+    lastAttemptStatus,
+    lastAttemptSource,
+    lastError,
+    failedNotificationCount,
+  };
+}
 
 async function computeStats(env: Env): Promise<BetaStats> {
   const rows = await env.BETA_DB.prepare(
@@ -286,15 +439,144 @@ export async function handleAdminRoutes(
     return jsonResponse({ ok: true }, 200, corsOrigin);
   }
 
+  // GET /v1/beta/admin/email/health — safe non-secret email diagnostic report
+  if (path === '/v1/beta/admin/email/health' && request.method === 'GET') {
+    const report = await buildEmailHealthReport(env);
+    return jsonResponse({ ok: true, ...report }, 200, corsOrigin);
+  }
+
+  // POST /v1/beta/admin/email/test — sends a test notification to ADMIN_NOTIFICATION_EMAIL
+  if (path === '/v1/beta/admin/email/test' && request.method === 'POST') {
+    const rate = await checkAdminEmailRateLimit(actor.email, env);
+    if (!rate.allowed) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'RATE_LIMITED',
+          error: 'Email test rate limit reached. Please wait before trying again.',
+        },
+        429,
+        corsOrigin,
+        rate.retryAfterSeconds ? { 'Retry-After': String(rate.retryAfterSeconds) } : undefined
+      );
+    }
+
+    const testResult = await sendAdminTestEmail(env, { actorEmail: actor.email });
+    const nowIso = new Date().toISOString();
+
+    if (testResult.status !== 'not_configured') {
+      await writeAuditLog(env, {
+        actor,
+        action: testResult.status === 'sent' ? 'admin_test_email_sent' : 'admin_test_email_failed',
+        summary: `Admin email health test (${testResult.status})${
+          testResult.httpStatus ? ` [HTTP ${testResult.httpStatus}]` : ''
+        }.`,
+        metadata: {
+          notificationStatus: testResult.status,
+          httpStatus: testResult.httpStatus,
+          resendMessageId: testResult.resendMessageId,
+          error: testResult.error
+            ? redactDiagnosticText(testResult.error, { redactEmails: true })
+            : undefined,
+        },
+      }).catch(() => {
+        // Non-blocking audit log write
+      });
+
+      // Best-effort record in admin_email_logs when table migration is applied
+      if (testResult.recipient) {
+        await env.BETA_DB.prepare(
+          `INSERT INTO admin_email_logs (
+             id, recipient_email, sender, subject, is_test, status,
+             resend_message_id, error_message, actor_email, actor_provider, created_at
+           ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            `eml_${randomHex(12)}`,
+            testResult.recipient.slice(0, 254),
+            testResult.sender.slice(0, 200),
+            '[TEST] VEYRA Beta Admin Email Notification Check',
+            testResult.status,
+            testResult.resendMessageId ? testResult.resendMessageId.slice(0, 120) : null,
+            testResult.error.slice(0, 500),
+            actor.email.slice(0, 254),
+            actor.provider.slice(0, 40),
+            nowIso
+          )
+          .run()
+          .catch(() => {
+            // Optional table may not be migrated yet
+          });
+      }
+    }
+
+    const health = await buildEmailHealthReport(env);
+
+    if (testResult.status === 'not_configured') {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'EMAIL_NOT_CONFIGURED',
+          status: 'not_configured',
+          error: testResult.error,
+          missing: testResult.missing,
+          httpStatus: null,
+          resendMessageId: null,
+          sender: testResult.sender,
+          recipient: testResult.recipient,
+          health,
+        },
+        503,
+        corsOrigin
+      );
+    }
+
+    if (testResult.status === 'failed') {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'EMAIL_SEND_FAILED',
+          status: 'failed',
+          error: testResult.error || 'Test email delivery failed.',
+          missing: [],
+          httpStatus: testResult.httpStatus,
+          resendMessageId: null,
+          sender: testResult.sender,
+          recipient: testResult.recipient,
+          health,
+        },
+        502,
+        corsOrigin
+      );
+    }
+
+    return jsonResponse(
+      {
+        ok: true,
+        status: 'sent',
+        error: '',
+        missing: [],
+        httpStatus: testResult.httpStatus,
+        resendMessageId: testResult.resendMessageId,
+        sender: testResult.sender,
+        recipient: testResult.recipient,
+        health,
+      },
+      200,
+      corsOrigin
+    );
+  }
+
   // GET /v1/beta/admin/stats
   if (path === '/v1/beta/admin/stats' && request.method === 'GET') {
     try {
       const stats = await computeStats(env);
+      const emailConfig = inspectEmailConfig(env);
       return jsonResponse(
         {
           ok: true,
           stats,
-          emailConfigured: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
+          emailConfigured: emailConfig.configured,
         },
         200,
         corsOrigin
@@ -341,6 +623,7 @@ export async function handleAdminRoutes(
         listDistinctCountries(env),
       ]);
 
+      const emailConfig = inspectEmailConfig(env);
       return jsonResponse(
         {
           ok: true,
@@ -350,7 +633,7 @@ export async function handleAdminRoutes(
           pageSize,
           stats,
           countries,
-          emailConfigured: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
+          emailConfigured: emailConfig.configured,
         },
         200,
         corsOrigin
@@ -496,7 +779,14 @@ export async function handleAdminRoutes(
       action: 'notification_retried',
       targetApplicationId: id,
       summary: `Retried admin notification for ${row.reference_code} (${emailResult.status}).`,
-      metadata: { notificationStatus: emailResult.status },
+      metadata: {
+        notificationStatus: emailResult.status,
+        httpStatus: emailResult.httpStatus,
+        resendMessageId: emailResult.resendMessageId,
+        error: emailResult.error
+          ? redactDiagnosticText(emailResult.error, { redactEmails: true })
+          : undefined,
+      },
     });
 
     const updated = await env.BETA_DB.prepare(
@@ -606,8 +896,50 @@ export async function handleAdminRoutes(
         });
       }
 
+      const updatedDto = updated ? mapApplicationRow(updated) : mapApplicationRow(existing);
+
+      // Non-blocking admin notification email on tester status changes
+      let statusNotificationStatus: string | undefined;
+      if (statusChanged) {
+        const statusEmailResult = await sendAdminStatusChangeEmail(env, {
+          application: updatedDto,
+          previousStatus: existing.status,
+          nextStatus,
+          actorEmail: actor.email,
+        });
+        statusNotificationStatus = statusEmailResult.status;
+
+        if (statusEmailResult.status !== 'not_configured') {
+          await writeAuditLog(env, {
+            actor,
+            action:
+              statusEmailResult.status === 'sent'
+                ? 'status_notification_sent'
+                : 'status_notification_failed',
+            targetApplicationId: id,
+            previousStatus: existing.status,
+            nextStatus,
+            summary: `Status-change admin email for ${existing.reference_code} (${statusEmailResult.status}).`,
+            metadata: {
+              notificationStatus: statusEmailResult.status,
+              httpStatus: statusEmailResult.httpStatus,
+              resendMessageId: statusEmailResult.resendMessageId,
+              error: statusEmailResult.error
+                ? redactDiagnosticText(statusEmailResult.error, { redactEmails: true })
+                : undefined,
+            },
+          }).catch(() => {
+            // Non-blocking audit write
+          });
+        }
+      }
+
       return jsonResponse(
-        { ok: true, item: updated ? mapApplicationRow(updated) : mapApplicationRow(existing) },
+        {
+          ok: true,
+          item: updatedDto,
+          ...(statusNotificationStatus ? { statusNotificationStatus } : {}),
+        },
         200,
         corsOrigin
       );

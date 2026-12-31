@@ -271,7 +271,7 @@ export const AdminEmailCenter: React.FC<AdminEmailCenterProps> = ({ user, onNoti
           ) : emailConfigured === false ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-mono bg-amber-500/12 text-amber-300 border border-amber-400/30">
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Email Secrets Missing</span>
+              <span>Email Config Missing</span>
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-mono bg-white/[0.04] text-[#D6DAE8] border border-white/10">

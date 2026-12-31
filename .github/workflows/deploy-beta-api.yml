@@ -157,7 +157,7 @@ jobs:
           # Only deploys veyra-beta-api; does not modify frontend or any other Worker.
           # Private runtime secrets (RESEND_API_KEY, EMAIL_FROM, RATE_LIMIT_SALT)
           # must be configured via `npx wrangler secret put`.
-          npx wrangler deploy --config wrangler.ci.toml
+          npx wrangler deploy --config wrangler.ci.toml --keep-vars
 
       - name: Clean up temporary Wrangler config
         if: always()

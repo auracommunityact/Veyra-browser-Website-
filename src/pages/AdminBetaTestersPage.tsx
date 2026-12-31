@@ -38,12 +38,16 @@ import {
   adminExportCsv,
   adminFetchAuditLogs,
   adminFetchBetaTesters,
+  adminFetchEmailHealth,
   adminRetryNotification,
+  adminSendTestNotification,
   adminUpdateBetaTester,
   triggerCsvDownload,
+  type AdminTestEmailResult,
   type BetaAuditLogRecord,
   type BetaStats,
   type BetaTesterRecord,
+  type EmailHealthReport,
 } from '../services/betaTesters';
 import { VeyraLogo } from '../components/VeyraLogo';
 import { AdminEmailCenter } from '../components/AdminEmailCenter';
@@ -125,7 +129,11 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
   const [totalFiltered, setTotalFiltered] = useState(0);
   const [stats, setStats] = useState<BetaStats>(EMPTY_STATS);
   const [countries, setCountries] = useState<string[]>([]);
-  const [emailConfigured, setEmailConfigured] = useState(false);
+  const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
+  const [emailHealth, setEmailHealth] = useState<EmailHealthReport | null>(null);
+  const [emailHealthLoading, setEmailHealthLoading] = useState(false);
+  const [isTestingEmail, setIsTestingEmail] = useState(false);
+  const [lastTestResult, setLastTestResult] = useState<AdminTestEmailResult | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -215,13 +223,70 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
     }
   }, [authReady, user, isAuthorizedAdmin]);
 
+  const fetchEmailHealth = useCallback(async () => {
+    if (!authReady || !user || !isAuthorizedAdmin || !CLOSED_BETA_CONFIG.isConfigured) return;
+    setEmailHealthLoading(true);
+    try {
+      const report = await adminFetchEmailHealth(user);
+      setEmailHealth(report);
+      setEmailConfigured(report.emailConfigured);
+    } catch {
+      // Older Worker builds may not expose /v1/beta/admin/email/health yet
+      setEmailHealth(null);
+    } finally {
+      setEmailHealthLoading(false);
+    }
+  }, [authReady, user, isAuthorizedAdmin]);
+
+  const handleSendTestEmail = useCallback(async () => {
+    if (!user || !isAuthorizedAdmin || !CLOSED_BETA_CONFIG.isConfigured) return;
+    setIsTestingEmail(true);
+    setLastTestResult(null);
+    try {
+      const result = await adminSendTestNotification(user);
+      setLastTestResult(result);
+      if (result.health) {
+        setEmailHealth(result.health);
+        setEmailConfigured(result.health.emailConfigured);
+      } else {
+        void fetchEmailHealth();
+      }
+      if (result.ok) {
+        showToast(
+          'success',
+          `Test email sent to ${result.recipient || 'ADMIN_NOTIFICATION_EMAIL'}${
+            result.resendMessageId ? ` (ID: ${result.resendMessageId})` : ''
+          }.`
+        );
+      } else {
+        showToast('error', result.error || 'Test email delivery failed.');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to send test email.';
+      setLastTestResult({
+        ok: false,
+        status: 'failed',
+        error: msg,
+        missing: [],
+        httpStatus: null,
+        resendMessageId: null,
+        sender: '',
+        recipient: null,
+      });
+      showToast('error', msg);
+    } finally {
+      setIsTestingEmail(false);
+    }
+  }, [user, isAuthorizedAdmin, fetchEmailHealth, showToast]);
+
   useEffect(() => {
     if (activeTab === 'audit') {
       void fetchAuditLogs();
     } else if (activeTab !== 'email-center') {
       void fetchRecords();
+      void fetchEmailHealth();
     }
-  }, [activeTab, fetchRecords, fetchAuditLogs]);
+  }, [activeTab, fetchRecords, fetchAuditLogs, fetchEmailHealth]);
 
   // Debounce search input
   useEffect(() => {
@@ -737,18 +802,116 @@ export const AdminBetaTestersPage: React.FC<AdminBetaTestersPageProps> = ({ onNa
           )}
 
           {CLOSED_BETA_CONFIG.isConfigured &&
-            !emailConfigured &&
+            emailConfigured !== null &&
             activeTab !== 'workflow' &&
             activeTab !== 'audit' &&
-            activeTab !== 'email-center' && (
-            <div className="rounded-xl bg-[#141728] border border-white/12 p-3.5 flex items-start gap-2.5 text-xs text-[#D6DAE8]">
-              <MailWarning className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-              <span>
-                Email notifications are currently disabled on the server. Registrations are still
-                saved safely.
-              </span>
-            </div>
-          )}
+            activeTab !== 'email-center' &&
+            (() => {
+              const status =
+                emailHealth?.healthStatus ??
+                (emailConfigured ? 'not_yet_tested' : 'configuration_missing');
+
+              const meta =
+                status === 'configured_working'
+                  ? {
+                      wrapper: 'bg-emerald-500/[0.08] border-emerald-400/30 text-emerald-100',
+                      titleClass: 'text-emerald-200',
+                      icon: <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />,
+                      title: 'Email service configured and working',
+                      description: emailHealth?.lastAttemptAt
+                        ? `Last verified delivery succeeded at ${formatUtcDate(emailHealth.lastAttemptAt)}.`
+                        : 'Resend admin email notifications are active.',
+                    }
+                  : status === 'delivery_failed'
+                    ? {
+                        wrapper: 'bg-rose-500/[0.08] border-rose-400/35 text-rose-100',
+                        titleClass: 'text-rose-200',
+                        icon: <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />,
+                        title: 'Email delivery failed',
+                        description:
+                          emailHealth?.lastError ||
+                          'The last admin notification attempt failed. Registrations are still saved safely.',
+                      }
+                    : status === 'not_yet_tested'
+                      ? {
+                          wrapper: 'bg-[#111629] border-[#38E8FF]/25 text-[#D6DAE8]',
+                          titleClass: 'text-[#38E8FF]',
+                          icon: <Mail className="w-4 h-4 text-[#38E8FF] shrink-0 mt-0.5" />,
+                          title: 'Email service not yet tested',
+                          description:
+                            'Required Resend configuration is present. Send a test email to confirm live delivery.',
+                        }
+                      : {
+                          wrapper: 'bg-[#1A160B] border-amber-400/35 text-amber-100',
+                          titleClass: 'text-amber-200',
+                          icon: <MailWarning className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />,
+                          title: 'Email service configuration missing',
+                          description:
+                            emailHealth && emailHealth.missing.length > 0
+                              ? `Missing or invalid on Worker: ${emailHealth.missing.join(', ')}. Registrations are still saved safely.`
+                              : 'Required Worker email configuration (RESEND_API_KEY / EMAIL_FROM) was not detected. Registrations are still saved safely.',
+                        };
+
+              return (
+                <div
+                  className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-xs leading-relaxed ${meta.wrapper}`}
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {meta.icon}
+                    <div className="space-y-1 min-w-0">
+                      <p className={`font-semibold ${meta.titleClass}`}>{meta.title}</p>
+                      <p className="opacity-90 break-words">{meta.description}</p>
+                      {emailHealth && (
+                        <p className="text-[11px] font-mono opacity-75 break-words">
+                          Sender: {emailHealth.fromEmail || 'not set'} · Recipient:{' '}
+                          {emailHealth.notificationRecipient || 'not set'} · Applicant confirmation:{' '}
+                          {emailHealth.applicantConfirmationEnabled ? 'on' : 'off (admin alerts active)'}
+                        </p>
+                      )}
+                      {lastTestResult && (
+                        <p
+                          className={`text-[11px] font-mono break-words ${
+                            lastTestResult.ok ? 'text-emerald-300' : 'text-rose-200'
+                          }`}
+                        >
+                          {lastTestResult.ok
+                            ? `Test succeeded${lastTestResult.httpStatus ? ` (HTTP ${lastTestResult.httpStatus})` : ''}${
+                                lastTestResult.resendMessageId
+                                  ? ` · ID: ${lastTestResult.resendMessageId}`
+                                  : ''
+                              }`
+                            : `Test failed${lastTestResult.httpStatus ? ` (HTTP ${lastTestResult.httpStatus})` : ''}: ${lastTestResult.error}`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void fetchEmailHealth()}
+                      disabled={emailHealthLoading || isTestingEmail}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-white bg-[#10121D] border border-white/15 hover:border-white/30 disabled:opacity-50 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${emailHealthLoading ? 'animate-spin' : ''}`} />
+                      <span>Check</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleSendTestEmail()}
+                      disabled={isTestingEmail}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#080910] bg-[#38E8FF] hover:bg-[#5CEDFF] disabled:opacity-50 cursor-pointer"
+                    >
+                      {isTestingEmail ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Send className="w-3 h-3" />
+                      )}
+                      <span>{isTestingEmail ? 'Sending...' : 'Send Test Email'}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
           {activeTab === 'email-center' ? (
             <AdminEmailCenter user={user} onNotice={showToast} />

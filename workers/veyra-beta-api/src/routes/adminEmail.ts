@@ -9,7 +9,7 @@ import { randomHex } from '../utils/crypto';
 import { authenticateAdminRequest } from '../middleware/auth';
 import { jsonResponse } from '../middleware/cors';
 import { writeAuditLog } from '../services/audit';
-import { extractSenderEmailAddress, sendCustomAdminEmail } from '../services/email';
+import { inspectEmailConfig, sendCustomAdminEmail } from '../services/email';
 import { checkAdminEmailRateLimit } from '../services/rateLimit';
 
 const MAX_RAW_BODY_BYTES = 204_800; // 200 KB
@@ -158,10 +158,9 @@ export async function handleAdminEmailRoutes(
       ? Math.max(1, Math.min(100, Math.floor(rawLimit)))
       : 50;
 
-    const emailConfigured = Boolean(
-      env.RESEND_API_KEY?.trim() && extractSenderEmailAddress(env.EMAIL_FROM)
-    );
-    const configuredFromEmail = extractSenderEmailAddress(env.EMAIL_FROM) || null;
+    const emailConfig = inspectEmailConfig(env);
+    const emailConfigured = emailConfig.hasResendApiKey && emailConfig.emailFromValid;
+    const configuredFromEmail = emailConfig.fromEmail;
 
     try {
       const res = await env.BETA_DB.prepare(

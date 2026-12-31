@@ -101,6 +101,43 @@ export interface BetaStats {
   notificationFailed: number;
 }
 
+export type EmailHealthStatus =
+  | 'configured_working'
+  | 'configuration_missing'
+  | 'delivery_failed'
+  | 'not_yet_tested';
+
+export interface EmailHealthReport {
+  healthStatus: EmailHealthStatus;
+  emailConfigured: boolean;
+  hasResendApiKey: boolean;
+  hasEmailFrom: boolean;
+  emailFromValid: boolean;
+  hasAdminNotificationEmail: boolean;
+  adminNotificationEmailValid: boolean;
+  applicantConfirmationEnabled: boolean;
+  missing: string[];
+  fromEmail: string | null;
+  notificationRecipient: string | null;
+  lastAttemptAt: string | null;
+  lastAttemptStatus: 'sent' | 'failed' | 'not_configured' | null;
+  lastAttemptSource: string | null;
+  lastError: string | null;
+  failedNotificationCount: number;
+}
+
+export interface AdminTestEmailResult {
+  ok: boolean;
+  status: 'sent' | 'failed' | 'not_configured';
+  error: string;
+  missing: string[];
+  httpStatus: number | null;
+  resendMessageId: string | null;
+  sender: string;
+  recipient: string | null;
+  health?: EmailHealthReport;
+}
+
 export interface AdminListResult {
   items: BetaTesterRecord[];
   totalFiltered: number;
@@ -412,6 +449,83 @@ export async function adminFetchBetaStats(user: User): Promise<BetaStats> {
     throw new Error(data.error || `Failed to load beta statistics (HTTP ${res.status}).`);
   }
   return data.stats;
+}
+
+export async function adminFetchEmailHealth(user: User): Promise<EmailHealthReport> {
+  assertConfigured();
+  const res = await fetch(apiUrl('/v1/beta/admin/email/health'), {
+    method: 'GET',
+    headers: await getBearerHeader(user),
+  });
+  const data = (await res.json().catch(() => ({}))) as Partial<EmailHealthReport> & {
+    ok?: boolean;
+    error?: string;
+  };
+  if (!res.ok || !data.ok || !data.healthStatus) {
+    throw new Error(data.error || `Email health check unavailable (HTTP ${res.status}).`);
+  }
+  return {
+    healthStatus: data.healthStatus,
+    emailConfigured: Boolean(data.emailConfigured),
+    hasResendApiKey: Boolean(data.hasResendApiKey),
+    hasEmailFrom: Boolean(data.hasEmailFrom),
+    emailFromValid: Boolean(data.emailFromValid),
+    hasAdminNotificationEmail: Boolean(data.hasAdminNotificationEmail),
+    adminNotificationEmailValid: Boolean(data.adminNotificationEmailValid),
+    applicantConfirmationEnabled: Boolean(data.applicantConfirmationEnabled),
+    missing: Array.isArray(data.missing) ? data.missing : [],
+    fromEmail: typeof data.fromEmail === 'string' ? data.fromEmail : null,
+    notificationRecipient:
+      typeof data.notificationRecipient === 'string' ? data.notificationRecipient : null,
+    lastAttemptAt: typeof data.lastAttemptAt === 'string' ? data.lastAttemptAt : null,
+    lastAttemptStatus:
+      data.lastAttemptStatus === 'sent' ||
+      data.lastAttemptStatus === 'failed' ||
+      data.lastAttemptStatus === 'not_configured'
+        ? data.lastAttemptStatus
+        : null,
+    lastAttemptSource: typeof data.lastAttemptSource === 'string' ? data.lastAttemptSource : null,
+    lastError: typeof data.lastError === 'string' ? data.lastError : null,
+    failedNotificationCount: Number(data.failedNotificationCount || 0),
+  };
+}
+
+export async function adminSendTestNotification(user: User): Promise<AdminTestEmailResult> {
+  assertConfigured();
+  const res = await fetch(apiUrl('/v1/beta/admin/email/test'), {
+    method: 'POST',
+    headers: await getBearerHeader(user),
+  });
+  const data = (await res.json().catch(() => ({}))) as Partial<AdminTestEmailResult>;
+  if (
+    data.status === 'sent' ||
+    data.status === 'failed' ||
+    data.status === 'not_configured'
+  ) {
+    return {
+      ok: Boolean(res.ok && data.ok),
+      status: data.status,
+      error: typeof data.error === 'string' ? data.error : '',
+      missing: Array.isArray(data.missing) ? data.missing : [],
+      httpStatus: typeof data.httpStatus === 'number' ? data.httpStatus : null,
+      resendMessageId: typeof data.resendMessageId === 'string' ? data.resendMessageId : null,
+      sender: typeof data.sender === 'string' ? data.sender : '',
+      recipient: typeof data.recipient === 'string' ? data.recipient : null,
+      health: data.health,
+    };
+  }
+  return {
+    ok: false,
+    status: 'failed',
+    error:
+      (typeof data.error === 'string' && data.error) ||
+      `Test email request failed (HTTP ${res.status}).`,
+    missing: [],
+    httpStatus: res.status,
+    resendMessageId: null,
+    sender: '',
+    recipient: null,
+  };
 }
 
 export async function adminFetchAuditLogs(
