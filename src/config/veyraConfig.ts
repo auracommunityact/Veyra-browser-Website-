@@ -9,6 +9,7 @@ export type PageRoute =
   | 'support'
   | 'delete-account'
   | 'closed-beta'
+  | 'closed-beta-form'
   | 'documentation'
   | 'privacy-policy'
   | 'terms-of-service'
@@ -757,6 +758,7 @@ export const CLOSED_BETA_CONFIG = {
   apiEndpoint: rawBetaApiEndpoint,
   isConfigured: rawBetaApiEndpoint.length > 0,
   routePath: '/closed-beta/',
+  formRoutePath: '/closed-beta/Form/',
   adminRoutePath: '/admin/beta-testers/',
   googlePlayInviteUrl: 'https://play.google.com/store/apps/details?id=com.veyra.aurastudio',
   googleGroupsUrl: 'https://groups.google.com/g/auracommunityact',

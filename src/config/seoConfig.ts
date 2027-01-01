@@ -257,23 +257,48 @@ export const ROUTE_SEO: Record<PageRoute, RouteSeoMetadata> = {
     canonicalUrl: `${SITE_ORIGIN}/closed-beta/`,
     title: 'Closed Beta Testing – VEYRA Browser for Android',
     description:
-      'Apply for the limited VEYRA Browser Closed Beta on Android via Google Play Testing. Submit your Gmail address and device details to be considered for an invitation.',
+      'Apply for the limited VEYRA Browser Closed Beta on Android via Google Play Testing. Choose between the beta application form or joining via Google Groups.',
     robots: 'index, follow',
     ogType: 'website',
     ogTitle: 'Closed Beta Testing – VEYRA Browser for Android',
     ogDescription:
-      'Apply to test VEYRA Browser on Android through our limited Google Play Closed Beta program and check your application status.',
+      'Join the limited VEYRA Browser Closed Beta on Android via the application form or our official Google Group.',
     ogImage: OG_IMAGE_URL,
     ogImageAlt: 'VEYRA Browser Closed Beta Testing',
     breadcrumbName: 'Closed Beta',
     sourceFile: 'src/pages/ClosedBetaPage.tsx',
     prerenderHeading: 'VEYRA Browser – Closed Beta Testing',
     prerenderSummary:
-      'VEYRA Browser is currently available through a limited Closed Beta program on Android. Submit your device details and Gmail address to apply. Selected testers receive Google Play opt-in instructions.',
+      'VEYRA Browser is currently available through a limited Closed Beta program on Android. Apply with the application form or join via our official Google Group.',
     prerenderHighlights: [
       'Limited Closed Beta distributed through Google Play Testing.',
-      'Submitting the application does not automatically grant access.',
-      'Check application status using your Gmail address and unique reference code.',
+      'Apply with Application on /closed-beta/Form/ or join via Google Groups.',
+      'Check application status using your Gmail address and unique reference code on /closed-beta/Form/.',
+    ],
+  },
+  'closed-beta-form': {
+    route: 'closed-beta-form',
+    path: '/closed-beta/Form/',
+    canonicalUrl: `${SITE_ORIGIN}/closed-beta/Form/`,
+    title: 'Closed Beta Application Form – VEYRA Browser',
+    description:
+      'Submit your VEYRA Browser Closed Beta application for Android and check your application status using your Gmail address and reference code.',
+    robots: 'index, follow',
+    ogType: 'website',
+    ogTitle: 'Closed Beta Application Form – VEYRA Browser',
+    ogDescription:
+      'Submit your VEYRA Browser Closed Beta application for Android or check your existing application status.',
+    ogImage: OG_IMAGE_URL,
+    ogImageAlt: 'VEYRA Browser Closed Beta Application Form',
+    breadcrumbName: 'Application Form',
+    sourceFile: 'src/pages/ClosedBetaFormPage.tsx',
+    prerenderHeading: 'Apply for VEYRA Closed Beta',
+    prerenderSummary:
+      'Submit your Gmail address and Android device details to apply for the VEYRA Browser Closed Beta, or check your existing application status with your reference code.',
+    prerenderHighlights: [
+      'Complete the Closed Beta application form with your Gmail address and device details.',
+      'Submitting the application does not automatically grant Google Play access.',
+      'Check your application status anytime using your Gmail address and unique reference code.',
     ],
   },
   documentation: {
@@ -480,6 +505,8 @@ export function resolveRouteFromPathname(pathname: string): PageRoute | 'not-fou
       return 'delete-account';
     case '/closed-beta':
       return 'closed-beta';
+    case '/closed-beta/form':
+      return 'closed-beta-form';
     case '/documentation':
     case '/docs':
       return 'documentation';
@@ -511,9 +538,12 @@ export function resolveLegacyHashRoute(hash: string): PageRoute | null {
     raw === 'support' ||
     raw === 'delete-account' ||
     raw === 'closed-beta' ||
+    raw === 'closed-beta/form' ||
     raw === 'admin/beta-testers'
   ) {
-    return raw === 'admin/beta-testers' ? 'admin-beta-testers' : raw;
+    if (raw === 'admin/beta-testers') return 'admin-beta-testers';
+    if (raw === 'closed-beta/form') return 'closed-beta-form';
+    return raw;
   }
   return null;
 }
@@ -600,29 +630,53 @@ export function buildStructuredDataForRoute(route: PageRoute): Record<string, un
     route === 'features' ||
     route === 'technology' ||
     route === 'roadmap' ||
-    route === 'closed-beta'
+    route === 'closed-beta' ||
+    route === 'closed-beta-form'
   ) {
     graph.push(softwareAppNode);
   }
 
   if (route !== 'home') {
+    const itemListElement =
+      route === 'closed-beta-form'
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${SITE_ORIGIN}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Closed Beta',
+              item: `${SITE_ORIGIN}/closed-beta/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: meta.breadcrumbName,
+              item: meta.canonicalUrl,
+            },
+          ]
+        : [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${SITE_ORIGIN}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: meta.breadcrumbName,
+              item: meta.canonicalUrl,
+            },
+          ];
     const breadcrumbNode = {
       '@type': 'BreadcrumbList',
       '@id': `${meta.canonicalUrl}#breadcrumb`,
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: `${SITE_ORIGIN}/`,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: meta.breadcrumbName,
-          item: meta.canonicalUrl,
-        },
-      ],
+      itemListElement,
     };
     webPageNode.breadcrumb = { '@id': `${meta.canonicalUrl}#breadcrumb` };
     graph.push(breadcrumbNode);

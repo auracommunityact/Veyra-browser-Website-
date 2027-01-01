@@ -135,7 +135,10 @@ function buildNotFoundHtml(baseHtml: string, basePath: string): string {
 }
 
 function generateSitemapXml(): string {
-  const entries = PUBLIC_ROUTES.map((route) => {
+  const sitemapRoutes: PageRoute[] = PUBLIC_ROUTES.includes('closed-beta-form')
+    ? PUBLIC_ROUTES
+    : [...PUBLIC_ROUTES, 'closed-beta-form'];
+  const entries = sitemapRoutes.map((route) => {
     const meta = ROUTE_SEO[route];
     const sourcePath = path.resolve(rootDir, meta.sourceFile);
     let lastmodTag = '';
@@ -213,6 +216,18 @@ export default defineConfig(() => {
               buildRouteHtml(baseHtml, 'admin-beta-testers', basePath),
               'utf8'
             );
+
+            // Pre-render /closed-beta/Form/ (canonical) and /closed-beta/form/ (lowercase alias for case-sensitive hosts)
+            const closedBetaFormHtml = buildRouteHtml(baseHtml, 'closed-beta-form', basePath);
+            for (const folderName of ['Form', 'form']) {
+              const closedBetaFormDir = path.resolve(distDir, 'closed-beta', folderName);
+              fs.mkdirSync(closedBetaFormDir, { recursive: true });
+              fs.writeFileSync(
+                path.resolve(closedBetaFormDir, 'index.html'),
+                closedBetaFormHtml,
+                'utf8'
+              );
+            }
 
             // Generate /release-status/ alias forwarding cleanly to canonical /download/
             const releaseStatusDir = path.resolve(distDir, 'release-status');

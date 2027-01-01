@@ -41,6 +41,9 @@ const DeleteAccountPage = lazy(() =>
 const ClosedBetaPage = lazy(() =>
   import('./pages/ClosedBetaPage').then((m) => ({ default: m.ClosedBetaPage }))
 );
+const ClosedBetaFormPage = lazy(() =>
+  import('./pages/ClosedBetaFormPage').then((m) => ({ default: m.ClosedBetaFormPage }))
+);
 const DocumentationPage = lazy(() =>
   import('./pages/DocumentationPage').then((m) => ({ default: m.DocumentationPage }))
 );
@@ -181,6 +184,9 @@ export default function App() {
               />
             )}
             {currentPage === 'closed-beta' && <ClosedBetaPage onNavigate={handleNavigate} />}
+            {currentPage === 'closed-beta-form' && (
+              <ClosedBetaFormPage onNavigate={handleNavigate} />
+            )}
             {currentPage === 'documentation' && (
               <DocumentationPage docRoute="documentation" onNavigate={handleNavigate} />
             )}
