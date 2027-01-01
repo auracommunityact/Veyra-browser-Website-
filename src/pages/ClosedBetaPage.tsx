@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardCopy,
+  ExternalLink,
   FlaskConical,
   Loader2,
   Lock,
@@ -267,6 +268,125 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                 We never ask for your Google password or sign-in credentials. Applicant records are
                 restricted strictly to authorized administrators.
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Choose Registration Method: Two Balanced Options with OR Separator */}
+        <section
+          aria-labelledby="beta-methods-heading"
+          className="space-y-6"
+        >
+          <div className="space-y-1.5 text-center sm:text-left">
+            <p className="text-xs font-mono text-[#38E8FF]">Two Ways to Participate</p>
+            <h2
+              id="beta-methods-heading"
+              className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight"
+            >
+              Choose How to Join Closed Beta
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-5 md:gap-6 items-stretch">
+            {/* Option 1: Apply with Application */}
+            <div className="group veyra-glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 border border-white/10 hover:border-[#38E8FF]/40 transition-all duration-200 hover:-translate-y-0.5">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#7C3AED]/25 via-[#0077E6]/25 to-[#00B4FF]/25 border border-[#38E8FF]/35 flex items-center justify-center shrink-0">
+                    <FlaskConical className="w-5 h-5 text-[#38E8FF]" aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-mono uppercase tracking-wider text-[#38E8FF]">
+                    Apply with Application
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="font-display text-xl font-bold text-white tracking-tight">
+                    Apply via Beta Application Form
+                  </h3>
+                  <p className="text-sm text-[#A5A9BC] leading-relaxed">
+                    Submit your Google Account Gmail address and Android device details for manual
+                    review. Receive a reference code on submission to track your review status.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <button
+                  type="button"
+                  onClick={scrollToForm}
+                  className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_24px_rgba(0,180,255,0.24)] transition-all duration-150 active:translate-y-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
+                >
+                  <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Apply with Application</span>
+                  <ArrowDown className="w-4 h-4 shrink-0 transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+                </button>
+                <p className="text-[11px] text-[#8B91A8] leading-relaxed">
+                  Applications are reviewed manually for Android version and device coverage. No
+                  Google password or sign-in is ever requested.
+                </p>
+              </div>
+            </div>
+
+            {/* Clear OR Separator */}
+            <div
+              role="separator"
+              aria-label="OR"
+              className="flex md:flex-col items-center justify-center gap-3 py-1 md:py-6"
+            >
+              <span className="h-px flex-1 md:h-auto md:w-px bg-white/12" aria-hidden="true" />
+              <span className="text-xs font-mono font-semibold tracking-[0.2em] text-[#A5A9BC] bg-[#0B0E18] border border-white/15 rounded-full px-3.5 py-1.5 select-none">
+                OR
+              </span>
+              <span className="h-px flex-1 md:h-auto md:w-px bg-white/12" aria-hidden="true" />
+            </div>
+
+            {/* Option 2: Join with Google Groups */}
+            <div className="group veyra-glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 border border-white/10 hover:border-[#4285F4]/50 transition-all duration-200 hover:-translate-y-0.5">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
+                    <img
+                      src={CLOSED_BETA_CONFIG.googleGroupsIconPath}
+                      alt="Google Groups"
+                      width={32}
+                      height={32}
+                      className="w-8 h-8 object-contain"
+                    />
+                  </div>
+                  <span className="text-xs font-mono uppercase tracking-wider text-[#93C5FD]">
+                    Join with Google Groups
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="font-display text-xl font-bold text-white tracking-tight">
+                    Join VEYRA Beta via Google Groups
+                  </h3>
+                  <p className="text-sm text-[#A5A9BC] leading-relaxed">
+                    Want to join our community directly? Join the official AURA COMMUNITY ACT Google
+                    Group and connect with the VEYRA Beta community.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <a
+                  href={CLOSED_BETA_CONFIG.googleGroupsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Join Google Group (opens in a new browser tab)"
+                  className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#101628] border border-[#4285F4]/50 hover:bg-[#16203A] hover:border-[#60A5FA] shadow-[0_0_24px_rgba(66,133,244,0.16)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA]"
+                >
+                  <span>Join Google Group</span>
+                  <ExternalLink className="w-4 h-4 text-[#93C5FD] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                </a>
+                <p className="text-[11px] text-[#8B91A8] leading-relaxed">
+                  Google Groups membership is subject to group access settings and approval
+                  requirements. Joining the group does not automatically guarantee VEYRA Beta
+                  testing access or a Google Play testing invitation.
+                </p>
+              </div>
             </div>
           </div>
         </section>

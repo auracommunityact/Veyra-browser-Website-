@@ -759,6 +759,8 @@ export const CLOSED_BETA_CONFIG = {
   routePath: '/closed-beta/',
   adminRoutePath: '/admin/beta-testers/',
   googlePlayInviteUrl: 'https://play.google.com/store/apps/details?id=com.veyra.aurastudio',
+  googleGroupsUrl: 'https://groups.google.com/g/auracommunityact',
+  googleGroupsIconPath: `${normalizedBaseUrl}google-groups-icon.png`,
   successMessage:
     'Your VEYRA Closed Beta application has been submitted successfully. Our team will review your application and contact you if selected.',
 } as const;
