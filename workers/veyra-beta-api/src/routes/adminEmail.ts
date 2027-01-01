@@ -366,6 +366,50 @@ export async function handleAdminEmailRoutes(
       );
     }
 
+    const allowDuplicate = body.allowDuplicate === true;
+    const senderPreview = `${senderCheck.senderName} <${(env.EMAIL_FROM || '').trim().toLowerCase()}>`;
+
+    // Accidental duplicate-send guard (non-test only; skips gracefully if migration pending)
+    if (!isTest && !allowDuplicate) {
+      try {
+        const cutoffIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+        const recent = await env.BETA_DB.prepare(
+          `SELECT id, recipient_email, sender, subject, is_test, status,
+                  resend_message_id, error_message, actor_email, actor_provider, created_at
+           FROM admin_email_logs
+           WHERE recipient_email = ?
+             AND subject = ?
+             AND status = 'sent'
+             AND is_test = 0
+             AND created_at >= ?
+           ORDER BY created_at DESC
+           LIMIT 1`
+        )
+          .bind(recipientCheck.email, subject, cutoffIso)
+          .first<AdminEmailLogRow>();
+
+        if (recent) {
+          return jsonResponse(
+            {
+              ok: true,
+              skipped: true,
+              duplicatePrevented: true,
+              status: 'sent',
+              sender: recent.sender || senderPreview,
+              resendMessageId: recent.resend_message_id,
+              item: mapAdminEmailLogRow(recent),
+              historyPersisted: true,
+              migrationRequired: false,
+            },
+            200,
+            corsOrigin
+          );
+        }
+      } catch {
+        // Table not migrated yet or transient read error — continue safely
+      }
+    }
+
     // Rate limit per authenticated administrator
     const rate = await checkAdminEmailRateLimit(actor.email, env);
     if (!rate.allowed) {

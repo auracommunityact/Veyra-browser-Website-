@@ -488,6 +488,47 @@ export async function adminFetchAllApprovedTesters(user: User): Promise<BetaTest
   return Array.from(byId.values());
 }
 
+/**
+ * Fetches beta tester accounts across all pages from the Worker API (optionally filtered by status).
+ * Deduplicates by ID and reuses the existing paginated admin applications endpoint.
+ */
+export async function adminFetchAllBetaTesters(
+  user: User,
+  options?: { status?: BetaTesterStatus | 'all'; maxPages?: number }
+): Promise<BetaTesterRecord[]> {
+  assertConfigured();
+  const pageSize = 100;
+  const maxPages = options?.maxPages ?? 50;
+  const statusFilter = options?.status && options.status !== 'all' ? options.status : undefined;
+  const byId = new Map<string, BetaTesterRecord>();
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    const result = await adminFetchBetaTesters(user, {
+      status: statusFilter,
+      sort: 'newest',
+      page,
+      pageSize,
+    });
+
+    for (const item of result.items) {
+      if (!byId.has(item.id)) {
+        if (!statusFilter || item.status === statusFilter) {
+          byId.set(item.id, item);
+        }
+      }
+    }
+
+    if (
+      result.items.length < pageSize ||
+      page * pageSize >= result.totalFiltered
+    ) {
+      break;
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
 export async function adminFetchBetaStats(user: User): Promise<BetaStats> {
   assertConfigured();
   const res = await fetch(apiUrl('/v1/beta/admin/stats'), {

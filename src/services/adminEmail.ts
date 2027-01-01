@@ -1,7 +1,18 @@
 import type { User } from 'firebase/auth';
 import { CLOSED_BETA_CONFIG } from '../config/veyraConfig';
 
+import type { BetaTesterStatus } from '../config/firebaseSchema';
+
 export type AdminEmailStatus = 'sent' | 'failed' | 'not_configured';
+export type RecipientSource = 'manual' | 'csv' | 'database';
+
+export interface AdminRecipient {
+  email: string;
+  name?: string;
+  referenceCode?: string;
+  status?: BetaTesterStatus;
+  sources: RecipientSource[];
+}
 
 export interface AdminEmailLogRecord {
   id: string;
@@ -24,6 +35,7 @@ export interface AdminSendEmailPayload {
   html: string;
   text?: string;
   isTest?: boolean;
+  allowDuplicate?: boolean;
 }
 
 export interface AdminSendEmailResult {
@@ -34,6 +46,8 @@ export interface AdminSendEmailResult {
   item?: AdminEmailLogRecord;
   error?: string;
   code?: string;
+  skipped?: boolean;
+  duplicatePrevented?: boolean;
   fieldErrors?: Record<string, string>;
   historyPersisted?: boolean;
   migrationRequired?: boolean;
@@ -104,6 +118,400 @@ export const STARTER_EMAIL_TEMPLATE = `<!DOCTYPE html>
   </table>
 </body>
 </html>`;
+
+export const CLOSED_BETA_INVITE_TEMPLATE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to VEYRA Closed Beta</title>
+</head>
+<body style="margin:0;padding:0;background-color:#07080f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e5e7eb;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#07080f;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="max-width:600px;width:100%;background-color:#0e1220;border:1px solid #1f2937;border-radius:16px;overflow:hidden;">
+          <tr>
+            <td style="padding:28px 32px;border-bottom:1px solid #1f2937;background:linear-gradient(135deg,#0d1b2a 0%,#111827 100%);">
+              <p style="margin:0;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#38e8ff;font-weight:700;">VEYRA Closed Beta</p>
+              <h1 style="margin:8px 0 0;font-size:24px;line-height:1.3;color:#ffffff;font-weight:700;">You're Invited to Test VEYRA</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 32px;font-size:15px;line-height:1.65;color:#d1d5db;">
+              <p style="margin:0 0 16px;">Hi {{name}},</p>
+              <p style="margin:0 0 18px;">Great news! You have been selected for the <strong style="color:#ffffff;">VEYRA Browser Closed Beta</strong> program on Google Play.</p>
+              <p style="margin:0 0 22px;">Open the link below using your registered Google account (<strong style="color:#38e8ff;">{{email}}</strong>) to opt in and install VEYRA from Google Play:</p>
+              <p style="margin:24px 0;">
+                <a href="{{playStoreUrl}}" style="display:inline-block;padding:12px 24px;background-color:#0077e6;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600;">Join on Google Play</a>
+              </p>
+              <p style="margin:0 0 16px;font-size:12px;color:#9ca3af;word-break:break-all;">Direct link: <a href="{{playStoreUrl}}" style="color:#38e8ff;text-decoration:none;">{{playStoreUrl}}</a></p>
+              <p style="margin:20px 0 0;font-size:13px;color:#9ca3af;">Thank you for helping us shape VEYRA Browser.<br />AURA COMMUNITY ACT Team</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background-color:#090c16;border-top:1px solid #1f2937;font-size:12px;color:#6b7280;text-align:center;">
+              VEYRA &mdash; A Product by AURA COMMUNITY ACT<br />
+              <a href="https://veyra.auracommunityact.me/" style="color:#38e8ff;text-decoration:none;">Official Website</a>
+              &nbsp;·&nbsp;
+              <a href="https://veyra.auracommunityact.me/support/" style="color:#38e8ff;text-decoration:none;">Support</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+export const EMAIL_PERSONALIZATION_TOKENS = [
+  { token: '{{name}}', label: 'Name', fallback: 'Tester' },
+  { token: '{{email}}', label: 'Email', fallback: '' },
+  { token: '{{referenceCode}}', label: 'Ref Code', fallback: '' },
+  { token: '{{playStoreUrl}}', label: 'Play Link', fallback: CLOSED_BETA_CONFIG.googlePlayInviteUrl },
+] as const;
+
+export function hasPersonalizationTokens(...values: string[]): boolean {
+  return values.some((v) => /\{\{\s*(?:name|email|referenceCode|playStoreUrl)\s*\}\}/i.test(v));
+}
+
+function escapeHtmlValue(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function applyEmailPersonalization(
+  template: string,
+  recipient: { email: string; name?: string; referenceCode?: string },
+  mode: 'html' | 'text'
+): string {
+  const nameVal = (recipient.name || '').trim() || 'Tester';
+  const emailVal = recipient.email.trim().toLowerCase();
+  const refVal = (recipient.referenceCode || '').trim();
+  const playVal = CLOSED_BETA_CONFIG.googlePlayInviteUrl;
+  const fmt = (val: string) => (mode === 'html' ? escapeHtmlValue(val) : val);
+
+  return template
+    .replace(/\{\{\s*name\s*\}\}/gi, () => fmt(nameVal))
+    .replace(/\{\{\s*email\s*\}\}/gi, () => fmt(emailVal))
+    .replace(/\{\{\s*referenceCode\s*\}\}/gi, () => fmt(refVal))
+    .replace(/\{\{\s*playStoreUrl\s*\}\}/gi, () => fmt(playVal));
+}
+
+export const CSV_IMPORT_LIMITS = {
+  maxFileBytes: 25 * 1024 * 1024, // 25 MB
+  maxRows: 50_000,
+} as const;
+
+export interface ParsedRecipientTokensResult {
+  valid: Array<{ email: string; name?: string }>;
+  invalid: string[];
+  duplicates: number;
+}
+
+/**
+ * Splits pasted or typed recipient strings separated by commas, semicolons, whitespace, or newlines.
+ * Supports both bare addresses (`user@gmail.com`) and display-name angle format (`Alice <user@gmail.com>`).
+ */
+export function parseRecipientTokens(
+  raw: string,
+  existingEmails?: ReadonlySet<string>
+): ParsedRecipientTokensResult {
+  const valid: Array<{ email: string; name?: string }> = [];
+  const invalid: string[] = [];
+  let duplicates = 0;
+  const seen = new Set<string>(existingEmails ? Array.from(existingEmails) : []);
+
+  const input = raw.trim();
+  if (!input) return { valid, invalid, duplicates };
+
+  // Extract `"Optional Name" <email@domain>` patterns first so names with spaces stay intact
+  const anglePattern = /(?:"?([^"<,;\r\n]{0,80})"?\s*)?<([^>\s,;\r\n]+)>/g;
+  const leftovers = input.replace(anglePattern, (_match, rawName: string, rawAddr: string) => {
+    const check = validateSingleRecipientEmail(rawAddr);
+    if (!check.valid) {
+      invalid.push(rawAddr.trim());
+    } else if (seen.has(check.normalized)) {
+      duplicates += 1;
+    } else {
+      seen.add(check.normalized);
+      const cleanName = (rawName || '').trim().replace(/^["']|["']$/g, '');
+      valid.push({ email: check.normalized, name: cleanName || undefined });
+    }
+    return ' ';
+  });
+
+  // Split remaining tokens by comma, semicolon, whitespace, or newline
+  const parts = leftovers.split(/[\s,;]+/);
+  for (const part of parts) {
+    const token = part.trim().replace(/^['"]+|['"]+$/g, '');
+    if (!token) continue;
+    const check = validateSingleRecipientEmail(token);
+    if (!check.valid) {
+      invalid.push(token);
+    } else if (seen.has(check.normalized)) {
+      duplicates += 1;
+    } else {
+      seen.add(check.normalized);
+      valid.push({ email: check.normalized });
+    }
+  }
+
+  return { valid, invalid, duplicates };
+}
+
+export interface ParsedCsvTable {
+  headers: string[];
+  rows: string[][];
+  hasHeaderRow: boolean;
+  truncated: boolean;
+  totalRowsRead: number;
+  detectedEmailColumn: number; // -1 if auto-detection failed
+  detectedNameColumn: number; // -1 if not found
+  detectedRefColumn: number; // -1 if not found
+}
+
+export interface CsvImportSummary {
+  totalRows: number;
+  validCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+  invalidSamples: string[];
+  recipients: Array<{ email: string; name?: string; referenceCode?: string }>;
+}
+
+const EMAIL_HEADER_ALIASES = new Set([
+  'email',
+  'emailaddress',
+  'recipient',
+  'recipients',
+  'recipientemail',
+  'gmail',
+  'gmailaddress',
+  'testeremail',
+  'useremail',
+  'mail',
+  'emailid',
+  'e-mail',
+  'to',
+]);
+
+const NAME_HEADER_ALIASES = new Set([
+  'name',
+  'fullname',
+  'testername',
+  'applicant',
+  'applicantname',
+  'username',
+  'firstname',
+]);
+
+const REF_HEADER_ALIASES = new Set([
+  'referencecode',
+  'refcode',
+  'reference',
+  'ref',
+]);
+
+function normalizeHeaderKey(header: string): string {
+  return header.trim().toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+/**
+ * Safe iterative RFC 4180 CSV parser (no catastrophic regex backtracking).
+ * Handles UTF-8 BOM, quoted fields, escaped quotes (""), embedded commas/newlines, and CRLF/LF/CR.
+ */
+export function parseCsvDocument(rawText: string, maxRows = CSV_IMPORT_LIMITS.maxRows): ParsedCsvTable {
+  const text = rawText.charCodeAt(0) === 0xfeff ? rawText.slice(1) : rawText;
+  const parsedRows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+  let truncated = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') i += 1;
+      row.push(cell);
+      cell = '';
+      if (row.some((c) => c.trim().length > 0)) {
+        parsedRows.push(row);
+        if (parsedRows.length >= maxRows + 1) {
+          truncated = true;
+          row = [];
+          break;
+        }
+      }
+      row = [];
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (!truncated && (cell.length > 0 || row.length > 0)) {
+    row.push(cell);
+    if (row.some((c) => c.trim().length > 0)) {
+      parsedRows.push(row);
+    }
+  }
+
+  if (parsedRows.length === 0) {
+    return {
+      headers: [],
+      rows: [],
+      hasHeaderRow: false,
+      truncated: false,
+      totalRowsRead: 0,
+      detectedEmailColumn: -1,
+      detectedNameColumn: -1,
+      detectedRefColumn: -1,
+    };
+  }
+
+  const maxCols = parsedRows.reduce((m, r) => Math.max(m, r.length), 0);
+  const firstRow = parsedRows[0];
+
+  // Detect whether row 0 is a header row (no cell in row 0 looks like a valid email address)
+  const firstRowContainsEmail = firstRow.some((c) => validateSingleRecipientEmail(c).valid);
+  const hasHeaderRow = !firstRowContainsEmail && maxCols > 0;
+
+  const headers = Array.from({ length: maxCols }, (_, idx) => {
+    const rawH = hasHeaderRow ? (firstRow[idx] || '').trim() : '';
+    return rawH || `Column ${idx + 1}`;
+  });
+  const dataRows = hasHeaderRow ? parsedRows.slice(1) : parsedRows;
+
+  let detectedEmailColumn = -1;
+  let detectedNameColumn = -1;
+  let detectedRefColumn = -1;
+
+  if (hasHeaderRow) {
+    headers.forEach((h, idx) => {
+      const key = normalizeHeaderKey(h);
+      if (detectedEmailColumn === -1 && (EMAIL_HEADER_ALIASES.has(key) || key === 'email' || h.trim().toLowerCase() === 'e-mail')) {
+        detectedEmailColumn = idx;
+      }
+      if (detectedNameColumn === -1 && NAME_HEADER_ALIASES.has(key)) {
+        detectedNameColumn = idx;
+      }
+      if (detectedRefColumn === -1 && REF_HEADER_ALIASES.has(key)) {
+        detectedRefColumn = idx;
+      }
+    });
+  }
+
+  // Fallback heuristic: only auto-pick if single-column CSV where rows are clearly emails,
+  // OR if a column has >= 60% valid emails in sample rows. Otherwise return -1 so admin selects manually.
+  if (detectedEmailColumn === -1 && maxCols === 1 && dataRows.length > 0) {
+    const sample = dataRows.slice(0, 25);
+    const validInSample = sample.filter((r) => validateSingleRecipientEmail(r[0] || '').valid).length;
+    if (validInSample > 0 && validInSample / sample.length >= 0.5) {
+      detectedEmailColumn = 0;
+    }
+  }
+
+  return {
+    headers,
+    rows: dataRows,
+    hasHeaderRow,
+    truncated,
+    totalRowsRead: dataRows.length,
+    detectedEmailColumn,
+    detectedNameColumn,
+    detectedRefColumn,
+  };
+}
+
+export function extractCsvRecipients(
+  table: ParsedCsvTable,
+  emailColIndex: number,
+  options?: {
+    nameColIndex?: number;
+    refColIndex?: number;
+    existingEmails?: ReadonlySet<string>;
+  }
+): CsvImportSummary {
+  const seen = new Set<string>(options?.existingEmails ? Array.from(options.existingEmails) : []);
+  const recipients: Array<{ email: string; name?: string; referenceCode?: string }> = [];
+  const invalidSamples: string[] = [];
+  let invalidCount = 0;
+  let duplicateCount = 0;
+
+  if (emailColIndex < 0) {
+    return {
+      totalRows: table.rows.length,
+      validCount: 0,
+      invalidCount: 0,
+      duplicateCount: 0,
+      invalidSamples: [],
+      recipients: [],
+    };
+  }
+
+  const nameCol = options?.nameColIndex ?? -1;
+  const refCol = options?.refColIndex ?? -1;
+
+  for (const r of table.rows) {
+    const rawEmail = (r[emailColIndex] || '').trim();
+    if (!rawEmail) {
+      invalidCount += 1;
+      if (invalidSamples.length < 25) invalidSamples.push('(empty)');
+      continue;
+    }
+    const check = validateSingleRecipientEmail(rawEmail);
+    if (!check.valid) {
+      invalidCount += 1;
+      if (invalidSamples.length < 25) invalidSamples.push(rawEmail.slice(0, 80));
+      continue;
+    }
+    if (seen.has(check.normalized)) {
+      duplicateCount += 1;
+      continue;
+    }
+    seen.add(check.normalized);
+    const name = nameCol >= 0 ? (r[nameCol] || '').trim() : '';
+    const ref = refCol >= 0 ? (r[refCol] || '').trim() : '';
+    recipients.push({
+      email: check.normalized,
+      name: name || undefined,
+      referenceCode: ref || undefined,
+    });
+  }
+
+  return {
+    totalRows: table.rows.length,
+    validCount: recipients.length,
+    invalidCount,
+    duplicateCount,
+    invalidSamples,
+    recipients,
+  };
+}
 
 const SINGLE_EMAIL_REGEX =
   /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
@@ -459,6 +867,8 @@ export async function adminSendCustomEmail(
     status: data.status || 'sent',
     sender: data.sender || '',
     resendMessageId: data.resendMessageId ?? null,
+    skipped: Boolean(data.skipped),
+    duplicatePrevented: Boolean(data.duplicatePrevented),
     item: data.item,
     historyPersisted: data.historyPersisted,
     migrationRequired: data.migrationRequired,

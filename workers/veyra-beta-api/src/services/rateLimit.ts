@@ -112,8 +112,8 @@ export async function checkAdminEmailRateLimit(
   const hourBucket = Math.floor(Date.now() / (60 * 60 * 1000));
   const dayBucket = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
 
-  const perHour = parseLimit(env.ADMIN_EMAIL_LIMIT_PER_HOUR, 15);
-  const perDay = parseLimit(env.ADMIN_EMAIL_LIMIT_PER_DAY, 50);
+  const perHour = parseLimit(env.ADMIN_EMAIL_LIMIT_PER_HOUR, 200);
+  const perDay = parseLimit(env.ADMIN_EMAIL_LIMIT_PER_DAY, 500);
 
   const hourRes = await incrementBucket(
     env,
