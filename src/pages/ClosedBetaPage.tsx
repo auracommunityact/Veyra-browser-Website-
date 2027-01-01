@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowRight,
   ExternalLink,
+  FileText,
   FlaskConical,
   Lock,
   MailCheck,
@@ -147,7 +148,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
               <div className="space-y-4">
                 <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#7C3AED]/25 via-[#0077E6]/25 to-[#00B4FF]/25 border border-[#38E8FF]/35 flex items-center justify-center shrink-0">
-                    <FlaskConical className="w-5 h-5 text-[#38E8FF]" aria-hidden="true" />
+                    <FileText className="w-6 h-6 text-[#38E8FF]" strokeWidth={1.85} aria-hidden="true" />
                   </div>
                   <span className="text-xs font-mono uppercase tracking-wider text-[#38E8FF]">
                     Apply with Application
@@ -171,7 +172,7 @@ export const ClosedBetaPage: React.FC<ClosedBetaPageProps> = ({ onNavigate }) =>
                   onNavigate={onNavigate}
                   className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#7C3AED] via-[#0077E6] to-[#00B4FF] hover:brightness-110 shadow-[0_0_24px_rgba(0,180,255,0.24)] transition-all duration-150 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38E8FF]"
                 >
-                  <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Apply with Application</span>
                   <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </RouteLink>
